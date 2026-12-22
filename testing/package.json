@@ -1,0 +1,18 @@
+{
+  "name": "tomato-blackbox-tests",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 suites/*.test.mjs",
+    "test:contract": "node --test suites/01-contract.test.mjs",
+    "test:resilience": "node --test suites/02-resilience.test.mjs",
+    "test:limits": "node --test suites/03-limits.test.mjs",
+    "test:guardrails": "node --test suites/04-guardrails.test.mjs",
+    "test:cache": "node --test suites/05-cache.test.mjs",
+    "test:dashboard": "node --test suites/06-dashboard.test.mjs",
+    "load": "node load/streams.mjs",
+    "stub": "node selftest/stub.mjs",
+    "selftest": "node selftest/run.mjs"
+  }
+}

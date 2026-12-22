@@ -1,0 +1,23 @@
+import { existsSync } from 'node:fs';
+
+if (existsSync('.env')) process.loadEnvFile('.env');
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing environment variable: ${name}`);
+  return value;
+}
+
+function positiveInt(name: string, fallback: number): number {
+  const value = Number(process.env[name] ?? fallback);
+  if (!Number.isInteger(value) || value <= 0) throw new Error(`${name} must be a positive whole number`);
+  return value;
+}
+
+/** Read once at startup, so bad configuration stops the app before it takes traffic. */
+export const env = {
+  production: process.env.NODE_ENV === 'production',
+  port: positiveInt('PORT', 8080),
+  databaseUrl: required('DATABASE_URL'),
+  sessionHours: positiveInt('SESSION_HOURS', 12),
+};

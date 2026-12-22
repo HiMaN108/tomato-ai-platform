@@ -1,0 +1,28 @@
+# Tomato AI Platform: plan
+
+| File | Read it for |
+|---|---|
+| [01-DECISIONS.md](01-DECISIONS.md) | What the research found, what we chose, what we rejected |
+| [02-ARCHITECTURE.md](02-ARCHITECTURE.md) | Services, hot path, data model, failure behaviour |
+| [03-BUILD-PLAN.md](03-BUILD-PLAN.md) | Day-by-day work, exit tests, cut line, risks |
+| [04-WALKTHROUGH.md](04-WALKTHROUGH.md) | The AI interview, which is 50% of the final score |
+
+Tests live in [`../testing`](../testing/README.md).
+
+## Strategy
+
+1. **Contract first.** Automated tests hit the live link, so exact endpoints and OpenAI compatibility come before UI.
+2. **Live from day one.** Mandatory work scores only on the live link. Every day ends deployed.
+3. **Correct under failure.** Fallback, budgets, cache and redaction are where a demo and a production system differ. They are also 45 of the 100 points.
+4. **Explainable.** Nothing gets merged that Himanshu cannot explain. One language, few dependencies.
+
+## Status
+
+- [x] Brief reviewed, rules page checked on 22 Dec
+- [x] Plan written
+- [x] Black-box test suite written and checked against a stub
+- [x] Stack chosen: Next.js, NestJS, PostgreSQL
+- [x] Both apps set up, with admin and team dashboards
+- [x] Public repo: https://github.com/HiMaN108/tomato-ai-platform
+- [ ] Provider accounts funded
+- [ ] Gateway code started

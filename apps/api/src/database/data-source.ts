@@ -1,0 +1,18 @@
+import { DataSource, type DataSourceOptions } from 'typeorm';
+import { env } from '../config/env.js';
+import { ApiKey } from '../modules/api-keys/api-key.entity.js';
+import { Session } from '../modules/auth/session.entity.js';
+import { Team } from '../modules/teams/team.entity.js';
+import { User } from '../modules/users/user.entity.js';
+import { Initial1766361600000 } from './migrations/1766361600000-initial.js';
+
+export const dataSourceOptions: DataSourceOptions = {
+  type: 'postgres',
+  url: env.databaseUrl,
+  entities: [ApiKey, Session, Team, User],
+  migrations: [Initial1766361600000],
+  // The schema changes only through migrations.
+  synchronize: false,
+};
+
+export const createDataSource = () => new DataSource(dataSourceOptions);
