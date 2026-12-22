@@ -26,6 +26,9 @@ export class Team {
   @Column({ type: 'bigint', nullable: true, transformer: asNumber })
   budget_tokens: number | null;
 
+  @Column({ type: 'text', array: true, default: () => "'{}'" })
+  blocked_topics: string[];
+
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 }

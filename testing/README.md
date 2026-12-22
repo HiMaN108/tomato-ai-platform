@@ -22,9 +22,11 @@ BASE_URL=https://<live-link> npm run load         # 50 concurrent streams
 
 **These call real models on a real gateway and cost a little credit.** Load settings: `CONCURRENCY`, `REQUESTS`, `BUDGET_INR`.
 
-## Until the gateway exists
+## What passes today
 
-`npm run test:dashboard` passes. The other suites fail, as they should. `npm run selftest` uses a fake server in `selftest/`, which is never deployed. It proves two things: the tests pass on correct behaviour, and they fail when a feature is broken.
+`npm run test:dashboard` and `npm run test:contract` pass. The other suites cover features that are not built yet, so they fail.
+
+On free provider tiers, wait a minute between runs: Groq allows 10 requests a minute. `npm run selftest` uses a fake server in `selftest/`, which is never deployed. It proves two things: the tests pass on correct behaviour, and they fail when a feature is broken.
 
 ## Test data
 

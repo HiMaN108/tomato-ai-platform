@@ -12,6 +12,10 @@ export class ApiKeysService {
     return this.keys.find({ where: { team_id: teamId }, order: { created_at: 'DESC' } });
   }
 
+  findActive(key: string): Promise<ApiKey | null> {
+    return this.keys.findOneBy({ key_hash: sha256(key), revoked_at: IsNull() });
+  }
+
   /** The full key is returned here and never again: only its hash is stored. */
   async create(teamId: string, name: string) {
     const key = `tmt_${randomToken()}`;

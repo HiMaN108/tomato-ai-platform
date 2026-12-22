@@ -8,5 +8,6 @@ import { TeamsService } from './teams.service.js';
   imports: [TypeOrmModule.forFeature([Team])],
   controllers: [AdminTeamsController, MyTeamController],
   providers: [TeamsService],
+  exports: [TeamsService],
 })
 export class TeamsModule {}

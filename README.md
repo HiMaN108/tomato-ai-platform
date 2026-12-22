@@ -2,7 +2,7 @@
 
 An internal, OpenAI-compatible LLM gateway for Tomato's product teams. Built for India AI Open, Round 2.
 
-**Status:** dashboards and logins work. The gateway is next. See [the build plan](plan/03-BUILD-PLAN.md).
+**Status:** dashboards, logins and the basic gateway work. Fallback, limits, guardrails and caching are next. See [the build plan](plan/03-BUILD-PLAN.md).
 
 ## Run it
 
@@ -11,6 +11,7 @@ Needs Node 24 and PostgreSQL.
 ```bash
 npm install
 cp apps/api/.env.example apps/api/.env     # change DATABASE_URL if needed
+# add at least two provider keys to apps/api/.env
 createdb tomato_ai
 npm run db:setup                           # creates tables and demo logins
 npm run dev
@@ -28,11 +29,24 @@ Open http://localhost:3000. The backend runs on port 8080.
 | Team: Customer Support | `support@tomato.test` | `Team@12345` |
 | Team: Restaurant Partners | `partners@tomato.test` | `Team@12345` |
 
+## Call the gateway
+
+Create a key in the team dashboard, then:
+
+```bash
+curl http://localhost:8080/v1/chat/completions \
+  -H "Authorization: Bearer <team key>" -H "Content-Type: application/json" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+It also works with any OpenAI SDK: set the base URL to `http://localhost:8080/v1`.
+
 ## Checks
 
 ```bash
 npm run lint && npm test && npm run build
 cd testing && BASE_URL=http://localhost:3000 npm run test:dashboard
+BASE_URL=http://localhost:8080 npm run test:contract     # calls real models
 ```
 
 More in [testing](testing/README.md).
@@ -50,4 +64,5 @@ More in [testing](testing/README.md).
 
 | Date | AI was used for | How it was checked |
 |---|---|---|
+| 22 Dec | Gateway and provider adapters (Claude Code) | Real calls to Groq and Gemini, which exposed two bugs the fake provider missed: streams returned 201, and Gemini rejected `seed` |
 | 22 Dec | Planning, project setup, logins and dashboards, test suites (Claude Code) | Automated tests, and a check of the screens in a browser |

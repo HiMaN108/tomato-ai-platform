@@ -24,5 +24,5 @@ Tests live in [`../testing`](../testing/README.md).
 - [x] Stack chosen: Next.js, NestJS, PostgreSQL
 - [x] Both apps set up, with admin and team dashboards
 - [x] Public repo: https://github.com/HiMaN108/tomato-ai-platform
-- [ ] Provider accounts funded
-- [ ] Gateway code started
+- [x] Gateway answers with Groq and Gemini: streaming, tools, JSON output
+- [ ] Provider accounts funded (free limits are too small for grading)

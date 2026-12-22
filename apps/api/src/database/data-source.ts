@@ -5,12 +5,13 @@ import { Session } from '../modules/auth/session.entity.js';
 import { Team } from '../modules/teams/team.entity.js';
 import { User } from '../modules/users/user.entity.js';
 import { Initial1766361600000 } from './migrations/1766361600000-initial.js';
+import { BlockedTopics1766448000000 } from './migrations/1766448000000-blocked-topics.js';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
   url: env.databaseUrl,
   entities: [ApiKey, Session, Team, User],
-  migrations: [Initial1766361600000],
+  migrations: [Initial1766361600000, BlockedTopics1766448000000],
   // The schema changes only through migrations.
   synchronize: false,
 };

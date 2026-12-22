@@ -24,7 +24,7 @@
 | `worker` | Stream consumers, eval jobs | Events wait in Redis and are processed later |
 | `agent` | Refund app and mock orders database | Only the demo is affected |
 
-`gateway`, `control`, `worker` and `agent` are entry points of one NestJS codebase, so they share modules but run separately. Today only `control` exists.
+`gateway`, `control`, `worker` and `agent` are entry points of one NestJS codebase, so they share modules but run separately. Today `gateway` and `control` run together in one process.
 
 In production the gateway holds the public address and proxies `/api` to `control` and pages to `web`, so chat traffic takes no extra hop. In development, open Next.js on port 3000: it forwards `/api` to port 8080.
 

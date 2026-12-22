@@ -23,6 +23,11 @@ export class TeamsService {
     return this.teams.findOneByOrFail({ id });
   }
 
+  /** For test teams, which use only an API key. */
+  createWithoutLogin(team: Pick<Team, 'name' | 'rpm' | 'budget_inr' | 'blocked_topics'>): Promise<Team> {
+    return this.teams.save({ ...team, budget_tokens: null });
+  }
+
   async create({ email, password, ...limits }: CreateTeamDto): Promise<Team> {
     const password_hash = await hashPassword(password);
     try {

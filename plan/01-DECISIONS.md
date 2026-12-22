@@ -28,16 +28,17 @@ Free tiers will not survive grading. A test suite could use up a day's quota in 
 
 `gemini-3.8-flash` doubles in price on 1 Jan, during the hosting period, so it is not a default.
 
-**Check with real calls before relying on them:**
+**Checked with real calls on 22 Dec:** streaming, usage, tool calls and `json_schema` work on `openai/gpt-oss-20b` and `gemini-3.5-flash-lite`. Groq's free limit is confirmed: 100 requests a day.
 
-- tool calling on `gpt-6-luna`
-- strict `json_schema` on each model
-- usage in Groq streaming
-- Gemini thought signatures across multi-turn tool calls
+**Still to check:** everything on `gpt-6-luna`, once there is a key.
 
 **Known incompatibilities for adapters:**
 
 - Groq returns 400 for `messages[].name`, `logprobs`, `top_logprobs` and `logit_bias`, and needs `n` = 1.
+- Groq streams the model's reasoning. We drop it, because it can repeat private data.
+- Gemini returns 400 for `seed`, both penalties, `logprobs`, `top_logprobs` and `logit_bias`. We drop these for Gemini only.
+- Gemini omits the `index` on streamed tool calls and ends them with `stop`. We correct both.
+- Gemini rejects past tool calls without its signature. A documented marker value skips that check, so a conversation can move between providers.
 - Groq's gpt-oss models do not support parallel tool calls.
 
 ## 3. Stack

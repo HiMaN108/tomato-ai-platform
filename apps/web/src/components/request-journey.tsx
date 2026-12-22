@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 const RAW = "My number is 9876543210. My order came cold, I want a refund.";
 const SAFE = "My number is [PHONE_1]. My order came cold, I want a refund.";
 
-// Set built to true only when the step works on the live gateway.
+// Set built to true only when the step works in the gateway.
 const steps = [
-  { name: "Check key", shows: RAW, what: "The gateway checks which team is calling.", why: "Unknown callers are turned away before they cost anything.", built: false },
+  { name: "Check key", shows: RAW, what: "The gateway checks which team is calling.", why: "Unknown callers are turned away before they cost anything.", built: true },
   { name: "Check limits", shows: RAW, what: "It checks the team's request limit and budget.", why: "No team can cause a surprise bill.", built: false },
   { name: "Hide private data", shows: SAFE, what: "The phone number is replaced with a placeholder.", why: "Customer details never reach an AI company or our logs.", built: false },
   { name: "Pick an AI", shows: SAFE, what: "It picks the cheapest, fastest or best AI. If one is down, it tries the next.", why: "One company's outage no longer stops customer support.", built: false },

@@ -19,5 +19,6 @@ export const env = {
   production: process.env.NODE_ENV === 'production',
   port: positiveInt('PORT', 8080),
   databaseUrl: required('DATABASE_URL'),
+  evalHooks: process.env.EVAL_HOOKS === 'true',
   sessionHours: positiveInt('SESSION_HOURS', 12),
 };
