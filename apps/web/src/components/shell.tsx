@@ -14,7 +14,7 @@ export function Shell({ user, title, children }: { user: User; title: string; ch
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
+      <main className="rise mx-auto max-w-5xl space-y-6 px-5 py-8">
         <h1 className="text-2xl font-semibold">{title}</h1>
         {children}
       </main>

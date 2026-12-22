@@ -1,6 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { CopyButton } from "@/components/copy-button";
+import { HelpTip } from "@/components/help-tip";
 import { ErrorText, Field } from "@/components/field";
 import { send } from "@/lib/client-api";
 import { day } from "@/lib/format";
@@ -34,22 +36,25 @@ export function ApiKeys({ keys }: { keys: ApiKey[] }) {
 
   return (
     <section className="card space-y-4">
-      <h2 className="font-semibold">API keys</h2>
+      <h2 className="font-semibold">API keys<HelpTip topic="apiKeys" label="API keys" /></h2>
       <form method="post" onSubmit={create} className="flex flex-wrap items-end gap-3">
-        <Field label="Key name" name="name" maxLength={60} placeholder="e.g. production" required />
+        <Field label="Key name" topic="keyName" name="name" maxLength={60} placeholder="e.g. production" required />
         <button className="btn" disabled={busy}>Create key</button>
       </form>
       <ErrorText>{error}</ErrorText>
       {newKey && (
-        <div role="status" className="space-y-2 rounded-md border border-brand p-4 text-sm">
+        <div role="status" className="rise space-y-3 rounded-md border border-brand p-4 text-sm">
           <p className="font-medium">Copy this key now. It will not be shown again.</p>
           <code className="block break-all font-mono">{newKey}</code>
-          <button className="btn-quiet" onClick={() => setNewKey(null)}>I have copied it</button>
+          <div className="flex gap-2">
+            <CopyButton key={newKey} text={newKey} />
+            <button className="btn-quiet" onClick={() => setNewKey(null)}>Done</button>
+          </div>
         </div>
       )}
       <div className="overflow-x-auto">
         <table className="table">
-          <thead><tr><th>Name</th><th>Key</th><th>Created</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th>Name</th><th>Key<HelpTip topic="keyPrefix" label="Key" /></th><th>Created</th><th>Status<HelpTip topic="keyStatus" label="Status" /></th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {keys.map((key) => (
               <tr key={key.id}>

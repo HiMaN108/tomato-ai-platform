@@ -1,3 +1,4 @@
+import { HelpTip } from "@/components/help-tip";
 import { Shell } from "@/components/shell";
 import { count, day, inr } from "@/lib/format";
 import { getData, requireRole } from "@/lib/server-api";
@@ -12,7 +13,13 @@ export default async function AdminPage() {
       <section className="card overflow-x-auto">
         <table className="table">
           <thead>
-            <tr><th>Team</th><th>Requests / min</th><th>INR budget</th><th>Token budget</th><th>Created</th></tr>
+            <tr>
+              <th>Team<HelpTip topic="teams" label="Team" /></th>
+              <th>Requests / min<HelpTip topic="rpm" label="Requests per minute" /></th>
+              <th>INR budget<HelpTip topic="budgetInr" label="INR budget" /></th>
+              <th>Token budget<HelpTip topic="budgetTokens" label="Token budget" /></th>
+              <th>Created</th>
+            </tr>
           </thead>
           <tbody>
             {teams.map((team) => (
