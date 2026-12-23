@@ -3,7 +3,7 @@ import { Body, Controller, Get, HttpCode, Post, UseGuards, ValidationPipe } from
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { ApiKeysService } from '../api-keys/api-keys.service.js';
 import { Public } from '../auth/auth.decorators.js';
-import { GatewayService } from '../gateway/gateway.service.js';
+import { Router } from '../gateway/routing/router.js';
 import { TeamsService } from '../teams/teams.service.js';
 import { EvalTeamDto } from './eval-team.dto.js';
 
@@ -20,7 +20,7 @@ export class EvalHooksController {
   constructor(
     private readonly teams: TeamsService,
     private readonly keys: ApiKeysService,
-    private readonly gateway: GatewayService,
+    private readonly router: Router,
   ) {}
 
   @Post('team')
@@ -29,7 +29,7 @@ export class EvalHooksController {
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   async createTeam(@Body(lenientBody) body: unknown) {
     const { rpm, budget_inr, blocked_topics } = (body ?? {}) as EvalTeamDto;
-    const team = await this.teams.createWithoutLogin({
+    const team = await this.teams.createTestTeam({
       name: `Eval ${randomUUID().slice(0, 8)}`,
       rpm: rpm ?? DEFAULTS.rpm,
       budget_inr: budget_inr ?? DEFAULTS.budget_inr,
@@ -41,6 +41,6 @@ export class EvalHooksController {
 
   @Get('providers')
   providers() {
-    return { providers: this.gateway.providers };
+    return { providers: this.router.providers };
   }
 }

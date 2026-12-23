@@ -65,25 +65,31 @@ Every API route needs a login unless marked `@Public()`. The gateway uses team A
 
 - A known model name uses that model, then equivalents as fallbacks.
 - Any other name, including `auto`, uses the team's policy.
-- `cheapest`: catalogue price. `fastest`: moving average of time to first token. `best_quality`: scores from our own evals.
+- A policy name as the model, such as `fastest`, uses that policy for one request.
+- `cheapest`: catalogue price, assuming three input tokens per output token.
+- `fastest`: moving average of measured time. Measurements older than 5 minutes are dropped, so a slow model gets another chance.
+- `best_quality`: our own estimate for now, to be replaced by our eval scores.
 
 ### Retry and fallback
 
 | Failure | Action |
 |---|---|
-| 429 | Next provider immediately; cool down for `Retry-After` |
-| 5xx, network, timeout | Next provider; retry the same one with jittered backoff only if none are left |
-| 400 | No retry: it is the caller's error |
+| 429 | Next provider immediately; pause that model for `Retry-After`, up to 60 s. Does not count as a breaker failure. |
+| 5xx, network, timeout | Next provider. If all fail, up to two more rounds with jittered backoff |
+| 400 | No retry: it is the caller's error. Exception: the model wrote an invalid tool call or JSON |
+| 413 | Next model, which may accept longer input |
 | Provider 401 or 402 | Next provider, and raise an alert |
 
-One deadline covers all attempts. For streams, fallback is possible **only before the first chunk is sent**. After that, the client gets an error event, because joining two models' answers would corrupt the output.
+No new attempt starts after 30 seconds. One attempt may take 10 s to its first chunk, or 30 s for a full answer. After a failure, another company is tried before another model of the same one. For streams, fallback is possible **only before the first chunk is sent**. After that, the client gets an error event, because joining two models' answers would corrupt the output.
 
 ### Circuit breaker
 
 - One per provider and model, in memory in each replica.
 - Opens at 50% failures over 30 seconds with at least 5 calls.
 - After 15 seconds, allows one probe: success closes it, failure reopens it.
-- Chaos requests use a **separate breaker per team**, so tests can show it opening without harming real traffic.
+- Chaos requests use a **separate breaker per team**, so tests can show it opening without harming real traffic. The header accepts several names separated by commas. An unknown name gets a 400 that lists the valid ones.
+- When every model is paused, requests fail at once with 503.
+- The admin dashboard shows each model's state.
 
 ### Budgets
 
@@ -113,6 +119,7 @@ Added without changing anything required:
 | Response header | Meaning |
 |---|---|
 | `x-tomato-request-id` | Trace ID |
+| `x-tomato-route` | The policy used, or `model:<name>` |
 | `x-tomato-provider` | Provider that answered (`cache` on a hit) |
 | `x-tomato-cache` | `hit`, `miss` or `bypass` |
 | `x-tomato-fallback` | `true` or `false` |

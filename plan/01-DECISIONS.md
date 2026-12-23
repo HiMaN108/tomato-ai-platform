@@ -58,7 +58,7 @@ Himanshu chose Next.js, NestJS and PostgreSQL on 22 Dec.
 
 The Nest template's `@nestjs/observe` was removed because it reports to an outside service.
 
-Railway closes a request after 5 minutes without data and caps it at 15, so streams send heartbeats. It has no India region.
+Railway closes a request after 5 minutes without data and caps it at 15. Our own 30-second limit between chunks ends a silent stream long before that. It has no India region.
 
 **Hosting estimate:** about 1.2 GB RAM and 0.2 vCPU across all services is roughly $16 a month, so $20-25 until 31 Jan. Measure after the first deployment.
 

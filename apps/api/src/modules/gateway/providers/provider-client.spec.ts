@@ -5,6 +5,7 @@ import { toSse } from '../sse.js';
 import type { Target } from './catalogue.js';
 import { complete, openStream, timeouts } from './provider-client.js';
 
+const model = { model: 'm', usdPerMillion: { input: 1, output: 1 }, quality: 1, typicalMs: 1 };
 const request: ChatRequest = { model: 'm', messages: [{ role: 'user', content: 'hi' }], stream: true };
 const never = new AbortController().signal;
 const text = (content: string) => `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`;
@@ -16,7 +17,7 @@ async function provider(handler: RequestListener): Promise<Target> {
   server = createServer(handler);
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
-  return { provider: { name: 'groq', baseUrl: `http://127.0.0.1:${port}`, apiKey: 'k' }, model: 'm' };
+  return { provider: { name: 'groq', baseUrl: `http://127.0.0.1:${port}`, apiKey: 'k' }, ...model };
 }
 async function read(chunks: AsyncIterable<Chunk>): Promise<string> {
   let all = '';
@@ -61,7 +62,7 @@ it('gives up when a stream stalls halfway', async () => {
 });
 
 it('reports a provider that cannot be reached', async () => {
-  const target: Target = { provider: { name: 'groq', baseUrl: 'http://127.0.0.1:1', apiKey: 'k' }, model: 'm' };
+  const target: Target = { provider: { name: 'groq', baseUrl: 'http://127.0.0.1:1', apiKey: 'k' }, ...model };
   await expect(complete(target, request, never)).rejects.toMatchObject({ reason: 'network' });
 });
 

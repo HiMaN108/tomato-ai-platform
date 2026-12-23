@@ -20,7 +20,7 @@ One step at a time. Each is tested and explained before the next starts.
    - As each gateway step goes live, set its `built` flag in `apps/web/src/components/request-journey.tsx`
 2. [x] Gateway: `/v1/chat/completions`, streaming, tools, eval hooks (M1)
 3. [ ] First deployment
-4. [ ] Routing, fallback, breaker, chaos (M2)
+4. [x] Routing, fallback, breaker, chaos (M2)
 5. [ ] Rate limits, budgets, usage ledger (M3)
 6. [ ] Trace pipeline and dashboard metrics (M7)
 7. [ ] Guardrails (M5)

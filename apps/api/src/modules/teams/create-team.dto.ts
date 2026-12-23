@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsInt, IsNumber, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 import { normaliseEmail } from '../auth/login.dto.js';
+import { POLICIES, type Policy } from '../gateway/routing/policy.js';
 
 export class CreateTeamDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
@@ -24,6 +25,10 @@ export class CreateTeamDto {
   @Min(0)
   @Max(1_000_000_000_000)
   budget_tokens?: number | null;
+
+  @IsOptional()
+  @IsIn(POLICIES)
+  routing_policy?: Policy;
 
   /** First login for the team's dashboard. */
   @Transform(normaliseEmail)

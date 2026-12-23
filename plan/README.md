@@ -25,4 +25,6 @@ Tests live in [`../testing`](../testing/README.md).
 - [x] Both apps set up, with admin and team dashboards
 - [x] Public repo: https://github.com/HiMaN108/tomato-ai-platform
 - [x] Gateway answers with Groq and Gemini: streaming, tools, JSON output
+- [x] Routing policies, fallback, retries, circuit breaker and chaos header
+- [ ] First deployment
 - [ ] Provider accounts funded (free limits are too small for grading)

@@ -94,3 +94,18 @@ test('repeated login attempts are slowed down', async () => {
   for (let i = 0; i < 11; i++) statuses.push((await login(email, 'wrong')).status);
   assert.deepEqual([statuses[0], statuses[10]], [401, 429]);
 });
+
+test('admin sets how a team picks its AI, and sees provider health', async () => {
+  const { id } = (await support('/api/team')).json;
+  const set = (routing_policy, as = admin) => as(`/api/admin/teams/${id}`, { method: 'PATCH', body: { routing_policy } });
+  assert.equal((await set('fastest')).status, 204);
+  assert.equal((await support('/api/team')).json.routing_policy, 'fastest');
+  assert.equal((await set('cheapest')).status, 204);
+  assert.equal((await set('magic')).status, 400);
+  assert.equal((await set('fastest', support)).status, 403);
+
+  const health = await admin('/api/admin/providers');
+  assert.ok(health.json.every((m) => m.provider && m.model && m.state));
+  assert.doesNotMatch(health.text, /apiKey|gsk_/);
+  assert.equal((await support('/api/admin/providers')).status, 403);
+});

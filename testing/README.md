@@ -24,7 +24,7 @@ BASE_URL=https://<live-link> npm run load         # 50 concurrent streams
 
 ## What passes today
 
-`npm run test:dashboard` and `npm run test:contract` pass. The other suites cover features that are not built yet, so they fail.
+`npm run test:dashboard`, `npm run test:contract` and `npm run test:resilience` pass. The other suites cover features that are not built yet, so they fail.
 
 On free provider tiers, wait a minute between runs: Groq allows 10 requests a minute. `npm run selftest` uses a fake server in `selftest/`, which is never deployed. It proves two things: the tests pass on correct behaviour, and they fail when a feature is broken.
 

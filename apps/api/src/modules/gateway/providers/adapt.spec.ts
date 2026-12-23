@@ -2,7 +2,8 @@ import type { ChatRequest, Chunk } from '../chat.types.js';
 import { adaptRequest, createChunkNormaliser, normaliseCompletion } from './adapt.js';
 import type { ProviderName, Target } from './catalogue.js';
 
-const target = (name: ProviderName): Target => ({ provider: { name, baseUrl: '', apiKey: '' }, model: 'm' });
+const model = { model: 'm', usdPerMillion: { input: 1, output: 1 }, quality: 1, typicalMs: 1 };
+const target = (name: ProviderName): Target => ({ provider: { name, baseUrl: '', apiKey: '' }, ...model });
 const call = { id: 'a', type: 'function', function: { name: 'f', arguments: '{}' } };
 const request: ChatRequest = {
   model: 'auto', max_tokens: 50, logprobs: true, our_extension: 1, stream: true,

@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { CurrentTeamId, Roles } from '../auth/auth.decorators.js';
 import { CreateTeamDto } from './create-team.dto.js';
 import { TeamsService } from './teams.service.js';
+import { UpdateTeamDto } from './update-team.dto.js';
 
 @Roles('admin')
 @Controller('admin/teams')
@@ -16,6 +17,12 @@ export class AdminTeamsController {
   @Post()
   create(@Body() dto: CreateTeamDto) {
     return this.teams.create(dto);
+  }
+
+  @Patch(':id')
+  @HttpCode(204)
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTeamDto) {
+    return this.teams.setPolicy(id, dto.routing_policy);
   }
 }
 

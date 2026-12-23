@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import type { Policy } from '../gateway/routing/policy.js';
 
 // pg returns numeric and bigint as strings to avoid losing precision. These limits are far below 2^53.
 const asNumber = {
@@ -28,6 +29,13 @@ export class Team {
 
   @Column({ type: 'text', array: true, default: () => "'{}'" })
   blocked_topics: string[];
+
+  @Column({ type: 'text', default: 'cheapest' })
+  routing_policy: Policy;
+
+  /** Made by the eval hook. */
+  @Column({ type: 'boolean', default: false })
+  is_test: boolean;
 
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;

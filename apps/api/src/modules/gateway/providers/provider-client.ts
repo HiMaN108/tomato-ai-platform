@@ -2,19 +2,36 @@ import type { ChatRequest, Chunk, Completion } from '../chat.types.js';
 import { adaptRequest, createChunkNormaliser, normaliseCompletion } from './adapt.js';
 import type { Target } from './catalogue.js';
 
-export const timeouts = { completion: 60_000, firstChunk: 20_000, nextChunk: 30_000 };
+/** For one attempt. Short enough that another provider still has time to answer. */
+export const timeouts = { completion: 30_000, firstChunk: 10_000, nextChunk: 30_000 };
 
-export type FailureReason = 'http' | 'timeout' | 'network' | 'client_left' | 'bad_response';
+export type FailureReason = 'http' | 'timeout' | 'network' | 'client_left' | 'bad_response' | 'chaos' | 'unavailable';
+
+interface Failure {
+  /** Null when there was no HTTP answer. */
+  status: number | null;
+  reason: FailureReason;
+  message: string;
+  code?: string;
+  retryAfterMs?: number;
+}
 
 /** reason is safe to log. message is not: it can quote the provider, and so the customer. */
 export class ProviderError extends Error {
+  readonly status: number | null;
+  readonly reason: FailureReason;
+  readonly code?: string;
+  readonly retryAfterMs?: number;
+
   constructor(
     readonly provider: string,
-    readonly status: number | null,
-    readonly reason: FailureReason,
-    message: string,
+    { status, reason, message, code, retryAfterMs }: Failure,
   ) {
     super(message);
+    this.status = status;
+    this.reason = reason;
+    this.code = code;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -46,18 +63,26 @@ async function send(target: Target, request: ChatRequest, signal: AbortSignal): 
     body: JSON.stringify(adaptRequest(target, request)),
     signal,
   });
-  if (!response.ok) throw new ProviderError(name, response.status, 'http', errorMessage(await response.text()));
+  if (!response.ok) {
+    const retryAfter = Number.parseFloat(response.headers.get('retry-after') ?? '');
+    throw new ProviderError(name, {
+      status: response.status,
+      reason: 'http',
+      ...readError(await response.text()),
+      ...(retryAfter > 0 && { retryAfterMs: retryAfter * 1000 }),
+    });
+  }
   return response;
 }
 
-function errorMessage(body: string): string {
+function readError(body: string): { message: string; code?: string } {
   try {
     const parsed = JSON.parse(body) as unknown;
     // Gemini wraps its error in a list.
-    const { error } = (Array.isArray(parsed) ? parsed[0] : parsed) as { error?: { message?: string } };
-    return error?.message ?? 'Unknown provider error';
+    const { error } = (Array.isArray(parsed) ? parsed[0] : parsed) as { error?: { message?: string; code?: unknown } };
+    return { message: error?.message ?? 'Unknown provider error', ...(typeof error?.code === 'string' && { code: error.code }) };
   } catch {
-    return 'Provider returned an unreadable error';
+    return { message: 'Provider returned an unreadable error' };
   }
 }
 
@@ -68,7 +93,7 @@ function asProviderError(error: unknown, target: Target): ProviderError {
   if (name === 'TimeoutError') reason = 'timeout';
   else if (name === 'AbortError') reason = 'client_left';
   else if (error instanceof TypeError) reason = 'network'; // how fetch reports connection problems
-  return new ProviderError(target.provider.name, null, reason, message);
+  return new ProviderError(target.provider.name, { status: null, reason, message });
 }
 
 export async function complete(target: Target, request: ChatRequest, client: AbortSignal): Promise<Completion> {
@@ -131,7 +156,7 @@ async function* readChunks(body: ReadableStream<Uint8Array>, target: Target): As
   for await (const data of readEvents(body)) {
     if (data === '[DONE]') break;
     const raw = JSON.parse(data) as Chunk & { error?: { message?: string } };
-    if (raw.error) throw new ProviderError(target.provider.name, null, 'bad_response', raw.error.message ?? 'Provider failed during the stream');
+    if (raw.error) throw new ProviderError(target.provider.name, { status: null, reason: 'bad_response', message: raw.error.message ?? 'Provider failed during the stream' });
     const chunk = normalise(raw);
     finished ||= chunk.choices.some((choice) => choice.finish_reason);
     if (chunk.choices.length > 0 || chunk.usage) yield chunk;

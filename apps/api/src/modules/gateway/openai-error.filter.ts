@@ -26,11 +26,10 @@ export class OpenAiErrorFilter extends BaseExceptionFilter {
 
 function describe(error: unknown): { status: number; message: string; type: string; code: string } {
   if (error instanceof ProviderError) {
-    if (error.status === 400) {
+    if (error.status === 400 || error.status === 422) {
       return { status: 400, message: error.message, type: 'invalid_request_error', code: 'invalid_request' };
     }
     // The provider's own message is kept back: it can describe our account.
-    console.error(JSON.stringify({ event: 'provider_failed', provider: error.provider, status: error.status, reason: error.reason }));
     return { status: 503, message: 'No AI provider could answer. Try again shortly.', type: 'server_error', code: 'all_providers_failed' };
   }
   // Fastify errors, such as malformed JSON, carry a statusCode.

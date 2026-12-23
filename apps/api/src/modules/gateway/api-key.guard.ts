@@ -1,8 +1,9 @@
 import { Injectable, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { ApiKeysService } from '../api-keys/api-keys.service.js';
+import type { Caller } from './gateway.service.js';
 
-export type GatewayRequest = FastifyRequest & { caller?: { teamId: string; keyId: string } };
+export type GatewayRequest = FastifyRequest & { caller: Caller };
 
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
@@ -11,9 +12,9 @@ export class ApiKeyGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<GatewayRequest>();
     const key = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
-    const found = key ? await this.keys.findActive(key) : null;
-    if (!found) throw new UnauthorizedException('Missing, wrong or revoked API key. Send "Authorization: Bearer <team key>"');
-    request.caller = { teamId: found.team_id, keyId: found.id };
+    const caller = key ? await this.keys.findCaller(key) : null;
+    if (!caller) throw new UnauthorizedException('Missing, wrong or revoked API key. Send "Authorization: Bearer <team key>"');
+    request.caller = caller;
     return true;
   }
 }
