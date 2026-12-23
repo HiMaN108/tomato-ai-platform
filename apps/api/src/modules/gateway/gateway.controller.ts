@@ -5,9 +5,9 @@ import type { FastifyReply } from 'fastify';
 import { Public } from '../auth/auth.decorators.js';
 import { ApiKeyGuard, type GatewayRequest } from './api-key.guard.js';
 import { parseChatRequest } from './chat-request.js';
-import { GatewayService } from './gateway.service.js';
+import { GatewayService, type Answer } from './gateway.service.js';
 import { parseChaos } from './routing/chaos.js';
-import { Router, type Outcome } from './routing/router.js';
+import { Router } from './routing/router.js';
 import { toSse } from './sse.js';
 
 /** Team API keys protect these routes, not dashboard logins. */
@@ -32,16 +32,19 @@ export class GatewayController {
     const client = new AbortController();
     reply.raw.once('close', () => client.abort());
 
-    const headers = ({ target, fallback, providerMs, route }: Outcome<unknown> & { route: string }) => ({
+    const context = { requestId, caller, chaos, client: client.signal };
+    const headers = ({ target, fallback, providerMs, route, remaining }: Answer<unknown>) => ({
       'x-tomato-request-id': requestId,
       'x-tomato-route': route,
       'x-tomato-provider': target.provider.name,
       'x-tomato-fallback': String(fallback),
+      'x-ratelimit-limit-requests': String(caller.rpm),
+      'x-ratelimit-remaining-requests': String(remaining),
       'x-tomato-overhead-ms': (reply.elapsedTime - providerMs).toFixed(1),
     });
 
     if (request.stream) {
-      const outcome = await this.gateway.stream(request, caller, chaos, client.signal);
+      const outcome = await this.gateway.stream(request, context);
       const includeUsage = request.stream_options?.include_usage === true;
       return reply
         .headers(headers(outcome))
@@ -49,7 +52,7 @@ export class GatewayController {
         .send(Readable.from(toSse(outcome.value, { id, model: outcome.target.model, includeUsage })));
     }
 
-    const outcome = await this.gateway.complete(request, caller, chaos, client.signal);
+    const outcome = await this.gateway.complete(request, context);
     return reply.headers(headers(outcome)).send({
       id,
       object: 'chat.completion',

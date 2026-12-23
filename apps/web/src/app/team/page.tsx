@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { HelpTip } from "@/components/help-tip";
+import { Meter } from "@/components/meter";
 import { Shell } from "@/components/shell";
-import { count, inr, policyNames } from "@/lib/format";
+import { count, inr, policyNames, spent } from "@/lib/format";
 import type { HelpTopic } from "@/lib/help";
 import { getData, requireRole } from "@/lib/server-api";
 import type { ApiKey, Team } from "@/lib/types";
@@ -9,14 +12,15 @@ import { ApiKeys } from "./api-keys";
 export default async function TeamPage() {
   const user = await requireRole("member");
   const [team, keys] = await Promise.all([getData<Team>("/team"), getData<ApiKey[]>("/team/keys")]);
-  const settings: { label: string; value: string; topic: HelpTopic }[] = [
+  const settings: { label: string; value: ReactNode; topic: HelpTopic }[] = [
     { label: "AI choice", value: policyNames[team.routing_policy], topic: "policy" },
     { label: "Requests per minute, per key", value: count(team.rpm), topic: "rpm" },
-    { label: "INR budget", value: inr(team.budget_inr), topic: "budgetInr" },
-    { label: "Token budget", value: count(team.budget_tokens), topic: "budgetTokens" },
+    { label: "INR budget this month", value: <Meter used={team.spent_inr} limit={team.budget_inr} usedText={spent(team.spent_inr)} limitText={inr(team.budget_inr)} />, topic: "budgetInr" },
+    { label: "Token budget this month", value: <Meter used={team.spent_tokens} limit={team.budget_tokens} usedText={count(team.spent_tokens)} limitText={count(team.budget_tokens)} />, topic: "budgetTokens" },
   ];
   return (
     <Shell user={user} title={team.name}>
+      <AutoRefresh seconds={10} />
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {settings.map(({ label, value, topic }) => (
           <div key={label} className="card">

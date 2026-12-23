@@ -26,5 +26,6 @@ Tests live in [`../testing`](../testing/README.md).
 - [x] Public repo: https://github.com/HiMaN108/tomato-ai-platform
 - [x] Gateway answers with Groq and Gemini: streaming, tools, JSON output
 - [x] Routing policies, fallback, retries, circuit breaker and chaos header
+- [x] Rate limits, INR and token budgets, usage ledger, daily spending cap
 - [ ] First deployment
 - [ ] Provider accounts funded (free limits are too small for grading)

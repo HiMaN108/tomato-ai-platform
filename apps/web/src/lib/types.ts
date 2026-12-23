@@ -19,6 +19,9 @@ export type Team = {
   routing_policy: Policy;
   is_test: boolean;
   created_at: string;
+  /** This month. */
+  spent_inr: number;
+  spent_tokens: number;
 };
 
 export type ApiKey = { id: string; name: string; prefix: string; created_at: string; revoked_at: string | null };

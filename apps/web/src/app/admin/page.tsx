@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { HelpTip } from "@/components/help-tip";
+import { Meter } from "@/components/meter";
 import { Shell } from "@/components/shell";
-import { count, day, inr } from "@/lib/format";
+import { count, day, inr, spent } from "@/lib/format";
 import { getData, requireRole } from "@/lib/server-api";
 import type { ProviderHealth, Team } from "@/lib/types";
-import { AutoRefresh } from "./auto-refresh";
 import { CreateTeam } from "./create-team";
+import { EditLimits } from "./edit-limits";
 import { PolicySelect } from "./policy-select";
 import { Providers } from "./providers";
 
@@ -40,6 +42,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               <th>INR budget<HelpTip topic="budgetInr" label="INR budget" /></th>
               <th>Token budget<HelpTip topic="budgetTokens" label="Token budget" /></th>
               <th>Created</th>
+              <th><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -48,9 +51,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 <td className="font-medium">{team.name}</td>
                 <td><PolicySelect team={team} /></td>
                 <td>{count(team.rpm)}</td>
-                <td>{inr(team.budget_inr)}</td>
-                <td>{count(team.budget_tokens)}</td>
+                <td><Meter used={team.spent_inr} limit={team.budget_inr} usedText={spent(team.spent_inr)} limitText={inr(team.budget_inr)} /></td>
+                <td><Meter used={team.spent_tokens} limit={team.budget_tokens} usedText={count(team.spent_tokens)} limitText={count(team.budget_tokens)} /></td>
                 <td>{day(team.created_at)}</td>
+                <td><EditLimits team={team} /></td>
               </tr>
             ))}
           </tbody>

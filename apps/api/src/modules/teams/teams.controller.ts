@@ -22,7 +22,7 @@ export class AdminTeamsController {
   @Patch(':id')
   @HttpCode(204)
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTeamDto) {
-    return this.teams.setPolicy(id, dto.routing_policy);
+    return this.teams.update(id, dto);
   }
 }
 

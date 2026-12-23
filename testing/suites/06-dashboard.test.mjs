@@ -109,3 +109,22 @@ test('admin sets how a team picks its AI, and sees provider health', async () =>
   assert.doesNotMatch(health.text, /apiKey|gsk_/);
   assert.equal((await support('/api/admin/providers')).status, 403);
 });
+
+test('admin changes limits, and they apply to the next request', async () => {
+  const email = `team-${unique()}@tomato.test`;
+  const body = { name: `Test ${unique()}`, rpm: 60, budget_inr: 5, email, password: 'a-long-password' };
+  const { id } = (await admin('/api/admin/teams', { method: 'POST', body })).json;
+  const mine = await session(email, body.password);
+  const { api_key } = (await mine('/api/team/keys', { method: 'POST', body: { name: 'k' } })).json;
+  const change = (limits) => admin(`/api/admin/teams/${id}`, { method: 'PATCH', body: limits });
+
+  assert.equal((await change({ budget_inr: 0 })).status, 204);
+  const refused = await http('/v1/chat/completions', { method: 'POST', key: api_key, body: { model: 'auto', messages: [{ role: 'user', content: 'hi' }] } });
+  assert.equal(refused.status, 429, refused.text);
+  assert.equal(refused.json.error.code, 'budget_exceeded');
+
+  assert.equal((await change({ budget_inr: null })).status, 204);
+  const team = (await mine('/api/team')).json;
+  assert.deepEqual([team.budget_inr, team.rpm, team.spent_inr], [null, 60, 0]);
+  for (const bad of [{}, { rpm: null }, { rpm: 0 }, { budget_inr: -1 }]) assert.equal((await change(bad)).status, 400, JSON.stringify(bad));
+});

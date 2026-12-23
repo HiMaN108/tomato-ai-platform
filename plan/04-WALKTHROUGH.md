@@ -11,7 +11,7 @@ These are the planned answers. Update them with real numbers and incidents as we
 | How does the cache avoid wrong answers? | Scope, threshold, matching numbers and negations, and never caching PII requests. | Results on labelled near-miss pairs |
 | What breaks first at 10x? | We expect trace writes and dashboard percentiles in Postgres. | Load test |
 | Why not fall back mid-stream? | The client already has part of another model's answer. | Error event test |
-| How accurate are budgets? | Reserve, then settle to provider usage. Overshoot is limited to estimate error. | Ledger compared with provider usage |
+| How accurate are budgets? | Reserve, then settle to provider usage. Overshoot is limited to estimate error. | 23 Dec: ledger equal to provider token counts, and Redis equal to Postgres after an outage |
 | Why Node and not Go? | Time is spent waiting on providers. One language kept the code explainable. | Measured p95 overhead |
 | Why sessions and not JWT for the dashboard? | A session can be ended at once. A JWT works until it expires. | Sign-out test |
 | Where did AI help, and how was it checked? | Real examples only. | The AI usage log |

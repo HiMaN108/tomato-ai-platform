@@ -93,11 +93,14 @@ No new attempt starts after 30 seconds. One attempt may take 10 s to its first c
 
 ### Budgets
 
-- Reserve an estimate before the call and settle to the provider's reported usage after it.
+- Budgets are per calendar month in Indian time. Requests per minute use a sliding window per key.
+- A request is admitted while money spent plus money held is below the budget. Its estimate is then held, and replaced by the provider's reported usage afterwards.
+- Money is counted in whole micro-rupees. Reasoning tokens that a provider counts only in the total are charged as output.
+- Held amounts expire after 10 minutes, so a crash cannot lock a budget.
 - A Lua script updates the counter and appends the usage event together, so spend and ledger cannot drift apart.
-- Classifier, embedding and repair calls are charged to the team too.
+- Classifier, embedding and repair calls will be charged to the team too, once they exist.
 - Disconnected streams are still settled. Missing usage is estimated and flagged.
-- Known limit: concurrent requests can overshoot by the error in their estimates.
+- Known limits: a team can overshoot by the error in its estimates plus one request. Tokens used by a provider attempt that timed out are not charged.
 
 ### Guardrails
 
@@ -135,7 +138,7 @@ Error codes: `rate_limit_exceeded` (429), `budget_exceeded` (429), `content_poli
 |---|---|
 | Tenancy | `teams`, `users`, `sessions`, `api_keys` (hash and prefix only), `policies` |
 | Catalogue | `providers`, `models` (capabilities), `model_prices` (dated) |
-| Usage | `usage_ledger` (append-only, stores the exchange rate used), `traces`, `attempts` |
+| Usage | `usage_ledger` (append-only, no foreign keys, stores the exchange rate used), `traces`, `attempts` |
 | Cache | `cache_entries` (team, scope hash, vector, critical tokens, expiry) |
 | Prompts | `prompts`, `prompt_versions` (immutable), `prompt_deployments` (live version, history) |
 | Evals | `datasets`, `dataset_items`, `eval_runs`, `eval_results` |
@@ -147,16 +150,16 @@ Promotion changes one pointer, so rollback is the same operation.
 
 | Down | Behaviour |
 |---|---|
-| Redis | In-memory rate limits and last known budgets; requests continue |
+| Redis | Requests continue. Rate limits are counted in memory, budgets are read from Postgres, and usage is written straight to Postgres. |
 | Postgres | Cached config continues; unknown keys get 503; cache is bypassed |
 | Embeddings | Cache bypassed after a short timeout |
 | All providers | 503 with a clear code |
 
 ## Protecting our own money
 
-- Eval teams get a small default budget when none is supplied.
+- Eval teams get a budget of ₹25 when none is supplied.
 - Team creation is limited per IP address.
-- A global daily spend cap refuses all calls once reached.
+- A daily cap for all teams together (`DAILY_CAP_INR`) refuses calls once reached, with 429 `daily_cap_reached`.
 - Provider accounts are prepaid with auto-recharge off.
 
 ## At 10x traffic

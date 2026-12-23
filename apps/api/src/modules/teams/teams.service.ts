@@ -1,11 +1,12 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { hashPassword } from '../../common/crypto.js';
-import type { Policy } from '../gateway/routing/policy.js';
+import { UsageService, type Spend } from '../usage/usage.service.js';
 import { User } from '../users/user.entity.js';
 import type { CreateTeamDto } from './create-team.dto.js';
 import { Team } from './team.entity.js';
+import type { UpdateTeamDto } from './update-team.dto.js';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -14,18 +15,25 @@ export class TeamsService {
   constructor(
     private readonly db: DataSource,
     @InjectRepository(Team) private readonly teams: Repository<Team>,
+    private readonly usage: UsageService,
   ) {}
 
-  list(): Promise<Team[]> {
-    return this.teams.find({ order: { created_at: 'DESC' } });
+  async list(): Promise<(Team & Spend)[]> {
+    const [teams, spend] = await Promise.all([this.teams.find({ order: { created_at: 'DESC' } }), this.usage.monthByTeam()]);
+    return teams.map((team) => Object.assign(team, spend.get(team.id) ?? { spent_inr: 0, spent_tokens: 0 }));
   }
 
-  get(id: string): Promise<Team> {
-    return this.teams.findOneByOrFail({ id });
+  async get(id: string): Promise<Team & Spend> {
+    const [team, spend] = await Promise.all([this.teams.findOneByOrFail({ id }), this.usage.monthOf(id)]);
+    return Object.assign(team, spend);
   }
 
-  async setPolicy(id: string, routing_policy: Policy): Promise<void> {
-    const { affected } = await this.teams.update({ id }, { routing_policy });
+  async update(id: string, { routing_policy, rpm, budget_inr, budget_tokens }: UpdateTeamDto): Promise<void> {
+    const changes = Object.fromEntries(
+      Object.entries({ routing_policy, rpm, budget_inr, budget_tokens }).filter(([, value]) => value !== undefined),
+    );
+    if (Object.keys(changes).length === 0) throw new BadRequestException('Nothing to change');
+    const { affected } = await this.teams.update({ id }, changes);
     if (!affected) throw new NotFoundException('No team with that ID');
   }
 

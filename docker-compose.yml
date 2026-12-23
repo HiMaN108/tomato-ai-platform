@@ -1,0 +1,10 @@
+# Local Redis. Port 6380, so it does not clash with a Redis from another project.
+name: tomato-ai-platform
+services:
+  redis:
+    image: redis:8-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    ports: ["127.0.0.1:6380:6379"]
+    volumes: ["redis:/data"]
+volumes:
+  redis:

@@ -2,8 +2,8 @@
 export const help = {
   teams: { what: "Every product team that uses AI through this platform.", why: "Separate teams mean separate limits, keys and costs, so one team cannot affect another." },
   rpm: { what: "How many requests each API key may send in one minute.", why: "A bug that calls AI in a loop is stopped early, before it slows down everyone else." },
-  budgetInr: { what: "The most this team may spend on AI, in rupees.", why: "Spending stops at a known amount, so there are no surprise bills." },
-  budgetTokens: { what: "The most tokens this team may use. A token is a small piece of text, about 4 letters in English.", why: "It limits usage even when AI prices change." },
+  budgetInr: { what: "The most this team may spend on AI each month, in rupees, and how much is already used.", why: "Spending stops at a known amount, so there are no surprise bills." },
+  budgetTokens: { what: "The most tokens this team may use each month. A token is a small piece of text, about 4 letters in English.", why: "It limits usage even when AI prices change." },
   policy: { what: "How the gateway picks an AI for this team: the cheapest, the fastest, or the best quality.", why: "A chat window needs speed, while a nightly report can save money." },
   providers: { what: "Every AI model the gateway can use, and whether it is working now.", why: "When one fails, requests move to the next one by themselves." },
   providerState: { what: "Working: in use. Paused: it failed often, so we skip it for 15 seconds. Testing: one request is checking if it is back. Busy: it asked us to slow down.", why: "Skipping a broken AI keeps answers fast instead of making people wait." },

@@ -2,17 +2,18 @@
 
 An internal, OpenAI-compatible LLM gateway for Tomato's product teams. Built for India AI Open, Round 2.
 
-**Status:** dashboards, logins, the gateway, routing and fallback work. Limits, guardrails and caching are next. See [the build plan](plan/03-BUILD-PLAN.md).
+**Status:** dashboards, logins, the gateway, routing, fallback, rate limits and budgets work. Traces, guardrails and caching are next. See [the build plan](plan/03-BUILD-PLAN.md).
 
 ## Run it
 
-Needs Node 24 and PostgreSQL.
+Needs Node 24, PostgreSQL and Docker (for Redis).
 
 ```bash
 npm install
 cp apps/api/.env.example apps/api/.env     # change DATABASE_URL if needed
 # add at least two provider keys to apps/api/.env
 createdb tomato_ai
+docker compose up -d                       # Redis
 npm run db:setup                           # creates tables and demo logins
 npm run dev
 ```
@@ -46,7 +47,7 @@ To see fallback, add `-i -H "X-Tomato-Chaos: fail-provider=groq"` and look at th
 ## Checks
 
 ```bash
-npm run lint && npm test && npm run build
+npm run lint && npm test && npm run build  # tests need Redis running
 cd testing && BASE_URL=http://localhost:3000 npm run test:dashboard
 BASE_URL=http://localhost:8080 npm run test:contract     # calls real models
 BASE_URL=http://localhost:8080 npm run test:resilience   # calls real models
@@ -67,6 +68,7 @@ More in [testing](testing/README.md).
 
 | Date | AI was used for | How it was checked |
 |---|---|---|
+| 23 Dec | Rate limits, budgets, usage ledger (Claude Code) | Tests on a real Redis with simultaneous requests; ledger compared with provider token counts; Redis stopped during live requests |
 | 23 Dec | Routing, fallback, retries, circuit breaker (Claude Code) | Unit tests with simulated failures, and chaos tests against real providers. Viewing the admin screen showed test teams burying real ones, now separated |
 | 22 Dec | Gateway and provider adapters (Claude Code) | Real calls to Groq and Gemini, which exposed two bugs the fake provider missed: streams returned 201, and Gemini rejected `seed` |
 | 22 Dec | Planning, project setup, logins and dashboards, test suites (Claude Code) | Automated tests, and a check of the screens in a browser |

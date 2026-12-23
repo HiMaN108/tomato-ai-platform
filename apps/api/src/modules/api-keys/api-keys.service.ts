@@ -16,7 +16,8 @@ export class ApiKeysService {
   /** Runs on every gateway request, so it is one indexed query. Reading it fresh makes revoking immediate. */
   async findCaller(key: string): Promise<Caller | null> {
     const [caller] = await this.keys.query<Caller[]>(
-      `SELECT k.id AS "keyId", t.id AS "teamId", t.routing_policy AS "policy"
+      `SELECT k.id AS "keyId", t.id AS "teamId", t.routing_policy AS "policy", t.rpm,
+              t.budget_inr::float8 AS "budgetInr", t.budget_tokens::float8 AS "budgetTokens"
        FROM api_keys k JOIN teams t ON t.id = k.team_id
        WHERE k.key_hash = $1 AND k.revoked_at IS NULL`,
       [sha256(key)],

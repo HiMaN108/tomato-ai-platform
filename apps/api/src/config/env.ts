@@ -14,8 +14,17 @@ function positiveInt(name: string, fallback: number): number {
   return value;
 }
 
+function positiveNumber(name: string): number {
+  const value = Number(required(name));
+  if (!(value > 0)) throw new Error(`${name} must be a number above 0`);
+  return value;
+}
+
 /** Read once at startup, so bad configuration stops the app before it takes traffic. */
 export const env = {
+  redisUrl: required('REDIS_URL'),
+  usdInr: positiveNumber('USD_INR'),
+  dailyCapInr: positiveNumber('DAILY_CAP_INR'),
   production: process.env.NODE_ENV === 'production',
   port: positiveInt('PORT', 8080),
   databaseUrl: required('DATABASE_URL'),
