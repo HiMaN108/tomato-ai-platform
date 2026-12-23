@@ -33,3 +33,12 @@ export async function getData<T>(path: string): Promise<T> {
   if (!res.ok) throw new Error(`Backend returned ${res.status}`);
   return res.json();
 }
+
+/** Like getData, but null when the thing does not exist or belongs to someone else. */
+export async function findData<T>(path: string): Promise<T | null> {
+  const res = await get(path);
+  if (res.status === 404 || res.status === 400) return null;
+  if (res.status === 401) redirect("/login");
+  if (!res.ok) throw new Error(`Backend returned ${res.status}`);
+  return res.json();
+}

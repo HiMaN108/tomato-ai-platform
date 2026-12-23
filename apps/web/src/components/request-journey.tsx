@@ -10,7 +10,7 @@ const steps = [
   { name: "Check limits", shows: RAW, what: "It checks the team's request limit and budget.", why: "No team can cause a surprise bill.", built: true },
   { name: "Hide private data", shows: SAFE, what: "The phone number is replaced with a placeholder.", why: "Customer details never reach an AI company or our logs.", built: false },
   { name: "Pick an AI", shows: SAFE, what: "It picks the cheapest, fastest or best AI. If one is down, it tries the next.", why: "One company's outage no longer stops customer support.", built: true },
-  { name: "Reply and record", shows: "Sorry your order came cold! I have started your refund.", what: "The answer goes back, and its cost and time are recorded.", why: "Every rupee and every delay can be traced.", built: false },
+  { name: "Reply and record", shows: "Sorry your order came cold! I have started your refund.", what: "The answer goes back, and its cost and time are recorded.", why: "Every rupee and every delay can be traced.", built: true },
 ];
 const STEP_MS = 4000;
 

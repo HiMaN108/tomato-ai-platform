@@ -2,7 +2,7 @@
 
 An internal, OpenAI-compatible LLM gateway for Tomato's product teams. Built for India AI Open, Round 2.
 
-**Status:** dashboards, logins, the gateway, routing, fallback, rate limits and budgets work. Traces, guardrails and caching are next. See [the build plan](plan/03-BUILD-PLAN.md).
+**Status:** dashboards, logins, the gateway, routing, fallback, rate limits, budgets, traces and metrics work. Guardrails and caching are next. See [the build plan](plan/03-BUILD-PLAN.md).
 
 ## Run it
 
@@ -44,6 +44,12 @@ It also works with any OpenAI SDK: set the base URL to `http://localhost:8080/v1
 
 To see fallback, add `-i -H "X-Tomato-Chaos: fail-provider=groq"` and look at the `x-tomato-provider` header.
 
+Each answer has an `x-tomato-request-id` header. See what happened to it on the Activity page, or with the same key:
+
+```bash
+curl http://localhost:8080/api/traces/<request id> -H "Authorization: Bearer <team key>"
+```
+
 ## Checks
 
 ```bash
@@ -68,6 +74,7 @@ More in [testing](testing/README.md).
 
 | Date | AI was used for | How it was checked |
 |---|---|---|
+| 23 Dec | Traces, metrics and the Activity page (Claude Code) | Live tests compare each trace with its answer; ledger and traces compared in SQL; Redis stopped during live requests; screens checked in a browser |
 | 23 Dec | Rate limits, budgets, usage ledger (Claude Code) | Tests on a real Redis with simultaneous requests; ledger compared with provider token counts; Redis stopped during live requests |
 | 23 Dec | Routing, fallback, retries, circuit breaker (Claude Code) | Unit tests with simulated failures, and chaos tests against real providers. Viewing the admin screen showed test teams burying real ones, now separated |
 | 22 Dec | Gateway and provider adapters (Claude Code) | Real calls to Groq and Gemini, which exposed two bugs the fake provider missed: streams returned 201, and Gemini rejected `seed` |

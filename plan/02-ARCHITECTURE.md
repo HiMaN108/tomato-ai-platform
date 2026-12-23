@@ -114,6 +114,12 @@ No new attempt starts after 30 seconds. One attempt may take 10 s to its first c
 
 - The gateway writes to a bounded memory buffer that feeds a Redis Stream. If full, it drops the trace and counts the drop. It never waits.
 - The worker batches inserts, keyed on `request_id`, so a replay is harmless.
+- If Redis is down, batches go straight to Postgres. If both are down, up to 5,000 traces wait in memory.
+- A trace holds no message text. It lists every attempt with its result and time.
+- Requests that fail validation or authentication have no trace.
+- Error rate = failed / (answered + failed). Refusals over a limit are counted apart, because the gateway did its job.
+- Percentiles are for answered requests, until the last word. Money on the dashboard comes from the ledger, never from traces.
+- Traces are deleted after 30 days. The ledger is kept.
 
 ## Our additions to the contract
 
@@ -138,7 +144,7 @@ Error codes: `rate_limit_exceeded` (429), `budget_exceeded` (429), `content_poli
 |---|---|
 | Tenancy | `teams`, `users`, `sessions`, `api_keys` (hash and prefix only), `policies` |
 | Catalogue | `providers`, `models` (capabilities), `model_prices` (dated) |
-| Usage | `usage_ledger` (append-only, no foreign keys, stores the exchange rate used), `traces`, `attempts` |
+| Usage | `usage_ledger` (append-only, no foreign keys, stores the exchange rate used), `traces` (attempts are a JSON column, because they are only read together) |
 | Cache | `cache_entries` (team, scope hash, vector, critical tokens, expiry) |
 | Prompts | `prompts`, `prompt_versions` (immutable), `prompt_deployments` (live version, history) |
 | Evals | `datasets`, `dataset_items`, `eval_runs`, `eval_results` |

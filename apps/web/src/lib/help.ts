@@ -15,6 +15,16 @@ export const help = {
   keyName: { what: "A label to recognise the key, such as production or testing.", why: "With one key per app, you can turn one off without breaking the others." },
   keyPrefix: { what: "Only the first few characters of the key.", why: "We never store the full key, so it cannot be stolen from our database." },
   keyStatus: { what: "Active keys are valid. Revoked keys are turned off for good.", why: "If a key leaks, revoke it and create a new one." },
+  requests: { what: "Every AI request in this period, including refused ones.", why: "A sudden jump or drop is often the first sign of a problem." },
+  overLimit: { what: "Requests refused because a key was too fast or a budget was used up.", why: "A high number means a limit is too low, or an app is calling in a loop." },
+  typical: { what: "Half of the answers were faster than this (p50). It counts until the last word.", why: "It shows what most people experience." },
+  slowest: { what: "95 of 100 answers were faster than this (p95). The other 5 were slower.", why: "An average hides the people who wait longest. This does not." },
+  errorRate: { what: "Requests that failed because of us or an AI company. Requests over a limit are not errors, and are not counted.", why: "When this rises, customers are not getting answers." },
+  spend: { what: "What the AI companies charge for these requests, in rupees.", why: "It comes from the same records as the budgets, so the numbers always agree." },
+  overhead: { what: "Time our own platform adds, without the AI's time (p95).", why: "A gateway should be almost invisible. Our goal is under 50 ms." },
+  rescued: { what: "Requests where the first AI failed and another one answered.", why: "Without this platform, each of these would have been an error." },
+  trace: { what: "A record of what happened to each request: which AI, how long, and what it cost. It never contains the messages.", why: "When someone reports a problem, you can see the cause in seconds." },
+  attempts: { what: "Every AI the gateway tried, in order. Each bar shows when it started and how long it took.", why: "It shows exactly where the time went, and why another AI was used." },
 } as const;
 
 export type HelpTopic = keyof typeof help;

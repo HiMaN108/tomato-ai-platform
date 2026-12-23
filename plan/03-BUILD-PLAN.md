@@ -22,7 +22,7 @@ One step at a time. Each is tested and explained before the next starts.
 3. [ ] First deployment
 4. [x] Routing, fallback, breaker, chaos (M2)
 5. [x] Rate limits, budgets, usage ledger (M3)
-6. [ ] Trace pipeline and dashboard metrics (M7)
+6. [x] Trace pipeline and dashboard metrics (M7)
 7. [ ] Guardrails (M5)
 8. [ ] Semantic cache (M4)
 9. [ ] Prompt registry and evals (M6)

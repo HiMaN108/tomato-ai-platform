@@ -11,6 +11,7 @@
     "test:guardrails": "node --test suites/04-guardrails.test.mjs",
     "test:cache": "node --test suites/05-cache.test.mjs",
     "test:dashboard": "node --test suites/06-dashboard.test.mjs",
+    "test:traces": "node --test suites/07-traces.test.mjs",
     "load": "node load/streams.mjs",
     "stub": "node selftest/stub.mjs",
     "selftest": "node selftest/run.mjs"

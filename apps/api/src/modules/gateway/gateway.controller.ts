@@ -32,7 +32,7 @@ export class GatewayController {
     const client = new AbortController();
     reply.raw.once('close', () => client.abort());
 
-    const context = { requestId, caller, chaos, client: client.signal };
+    const context = { requestId, startedAt: performance.now() - reply.elapsedTime, caller, chaos, client: client.signal };
     const headers = ({ target, fallback, providerMs, route, remaining }: Answer<unknown>) => ({
       'x-tomato-request-id': requestId,
       'x-tomato-route': route,

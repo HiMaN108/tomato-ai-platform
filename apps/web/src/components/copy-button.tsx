@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label = "Copy key", className = "btn" }: { text: string; label?: string; className?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   async function copy() {
@@ -12,6 +12,6 @@ export function CopyButton({ text }: { text: string }) {
       setState("failed");
     }
   }
-  const labels = { idle: "Copy key", copied: "Copied ✓", failed: "Could not copy. Select it instead." };
-  return <button type="button" className="btn" onClick={copy}><span aria-live="polite">{labels[state]}</span></button>;
+  const labels = { idle: label, copied: "Copied ✓", failed: "Could not copy. Select it instead." };
+  return <button type="button" className={className} onClick={copy}><span aria-live="polite">{labels[state]}</span></button>;
 }

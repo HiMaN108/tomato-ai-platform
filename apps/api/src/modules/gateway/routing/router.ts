@@ -19,12 +19,23 @@ const MAX_CHAOS_TEAMS = 1000;
 /** Streams are timed to the first chunk, completions to the full answer, so they are kept apart. */
 export type CallKind = 'stream' | 'completion';
 
+/** One try at one model, for the trace. */
+export interface Attempt {
+  target: Target;
+  result: 'ok' | 'skipped' | ProviderError['reason'];
+  status: number | null;
+  /** On the performance.now() clock. */
+  startedAt: number;
+  ms: number;
+}
+
 export interface Call {
   route: Route;
   kind: CallKind;
   teamId: string;
   chaos: Set<string>;
   client: AbortSignal;
+  onAttempt?: (attempt: Attempt) => void;
 }
 
 export interface Outcome<T> {
@@ -99,13 +110,18 @@ export class Router {
 
         const chaos = call.chaos.has(target.provider.name);
         const breaker = chaos ? this.chaosBreakerOf(call.teamId, target) : this.breakerOf(target);
-        if (!breaker.tryAcquire()) continue;
-
         const attemptAt = performance.now();
+        const report = (result: Attempt['result'], status: number | null, ms: number) =>
+          call.onAttempt?.({ target, result, status, startedAt: attemptAt, ms });
+        if (!breaker.tryAcquire()) {
+          report('skipped', null, 0);
+          continue;
+        }
         try {
           if (chaos) throw new ProviderError(target.provider.name, { status: 503, reason: 'chaos', message: 'Simulated failure' });
           const value = await send(target);
           const ms = performance.now() - attemptAt;
+          report('ok', 200, ms);
           breaker.success();
           this.learnLatency(target, call.kind, ms);
           return { target, value, fallback: target !== call.route.candidates[0], providerMs: providerMs + ms };
@@ -115,6 +131,7 @@ export class Router {
             breaker.release();
             throw error;
           }
+          report(error.reason, error.status, performance.now() - attemptAt);
           lastError = error;
           logFailure(error, target);
           const verdict = judge(error, breaker);

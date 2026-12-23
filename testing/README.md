@@ -16,6 +16,7 @@ BASE_URL=https://<live-link> npm run load         # 50 concurrent streams
 | `npm run test:resilience` | M2: fallback with each provider failing |
 | `npm run test:limits` | M3: requests per minute, INR budget, team separation |
 | `npm run test:guardrails` | M5: PII, blocked topics, JSON schema. M7: trace fields |
+| `npm run test:traces` | M7: traces, metrics, separation between teams. Needs the demo logins |
 | `npm run test:cache` | M4: hits, near-miss traps, team isolation |
 | `npm run test:dashboard` | Admin and team logins, roles, team separation, key handling |
 | `npm run load` | G2: p95 gateway overhead |
@@ -24,7 +25,7 @@ BASE_URL=https://<live-link> npm run load         # 50 concurrent streams
 
 ## What passes today
 
-`npm run test:dashboard`, `npm run test:contract`, `npm run test:resilience` and `npm run test:limits` pass. The other suites cover features that are not built yet, so they fail.
+`npm run test:dashboard`, `npm run test:contract`, `npm run test:resilience`, `npm run test:limits` and `npm run test:traces` pass. The other suites cover features that are not built yet, so they fail.
 
 On free provider tiers, wait a minute between runs: Groq allows 10 requests a minute. `npm run selftest` uses a fake server in `selftest/`, which is never deployed. It proves two things: the tests pass on correct behaviour, and they fail when a feature is broken.
 

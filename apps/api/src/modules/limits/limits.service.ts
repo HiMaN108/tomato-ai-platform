@@ -85,6 +85,10 @@ export class LimitsService implements OnApplicationShutdown {
     return { ...ticket, remaining: number };
   }
 
+  costInr(model: Model, usage: Usage): number {
+    return costMicroInr(model, usage, this.config.usdInr) / MICRO;
+  }
+
   /** Replaces the reservation with what the request really used. */
   async settle({ requestId, caller, reservation }: Ticket, model: Model & { provider: { name: string } }, usage: Usage, estimated: boolean): Promise<void> {
     const cost = costMicroInr(model, usage, this.config.usdInr);

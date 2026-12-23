@@ -25,3 +25,45 @@ export type Team = {
 };
 
 export type ApiKey = { id: string; name: string; prefix: string; created_at: string; revoked_at: string | null };
+
+export type Activity = {
+  totals: {
+    requests: number;
+    answered: number;
+    failed: number;
+    limited: number;
+    fallbacks: number;
+    p50_ms: number | null;
+    p95_ms: number | null;
+    overhead_p95_ms: number | null;
+    cost_inr: number;
+  };
+  timeline: { at: string; requests: number; failed: number; p50_ms: number | null; p95_ms: number | null }[];
+  spend: { team_id: string; team: string; cost_inr: number; requests: number }[];
+};
+
+export type TraceRow = {
+  request_id: string;
+  created_at: string;
+  team: string | null;
+  outcome: "ok" | "failed" | "limited" | "rejected" | "client_left";
+  status: number;
+  error_code: string | null;
+  route: string | null;
+  provider: string | null;
+  model: string | null;
+  stream: boolean;
+  fallback: boolean;
+  cache_hit: boolean;
+  total_tokens: number;
+  cost_inr: number;
+  latency_ms: number;
+};
+
+export type Trace = TraceRow & {
+  prompt_tokens: number;
+  completion_tokens: number;
+  first_token_ms: number | null;
+  overhead_ms: number | null;
+  attempts: { provider: string; model: string; result: string; status: number | null; start_ms: number; duration_ms: number }[];
+};
