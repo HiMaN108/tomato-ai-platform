@@ -73,4 +73,5 @@ const server = createServer(async (req, res) => {
     res.writeHead(400).end();
   }
 });
-server.listen(8082, process.env.FIXTURE_HOST ?? '127.0.0.1', () => console.log('Offline provider fixtures ready on 8082'));
+const port = Number(process.env.QA_FIXTURE_PORT ?? 8082);
+server.listen(port, process.env.FIXTURE_HOST ?? '127.0.0.1', () => console.log(`Offline provider fixtures ready on ${port}`));

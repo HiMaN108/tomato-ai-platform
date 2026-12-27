@@ -17,8 +17,27 @@ const positives = [
   ['How can I cancel a subscription?', 'How do I cancel a subscription?'],
   ['Define machine learning.', 'What is machine learning?'],
   ['What is photosynthesis?', 'Can you explain photosynthesis?'],
+  // Everyday wording, written after the rules to check that they generalise.
+  ['How do I reset my password?', 'What are the steps to reset my password?'],
+  ['What is your refund policy?', 'Tell me about your refund policy'],
+  ['What is the refund policy?', 'What is the policy for refunds?'],
+  ['How long does delivery take?', 'How long will delivery take?'],
+  ['How do I cancel my order?', 'How to cancel my order?'],
+  ['Who wrote Hamlet?', 'Who is the author of Hamlet?'],
+  ['What is the largest planet?', 'Which planet is the largest?'],
+  ['How do vaccines work?', 'Explain how vaccines work'],
+  ['What payment methods do you accept?', 'Which payment methods are accepted?'],
+  ['How many days are in a leap year?', 'How many days does a leap year have?'],
+  ['What are the benefits of exercise?', 'What are the benefits of exercising?'],
+  ['How do I get a refund?', 'How can I get my money back?'],
 ];
 const negatives = [
+  ['Is milk bad for cats?', 'Is cat milk bad?'],
+  ['Why do dogs bite people?', 'Why do people bite dogs?'],
+  ['How do I open an account?', 'How do I close an account?'],
+  ['How do I convert miles to kilometres?', 'How do I convert kilometres to miles?'],
+  ['What is the largest planet?', 'What is the smallest planet?'],
+  ['Tell me a joke', 'What is a joke?'],
   ['What is the capital of Austria?', 'What is the capital of Australia?'],
   ['How do I cancel a subscription?', 'Where can I cancel a subscription?'],
   ['How do I cancel a subscription?', 'How do I cancel my subscription?'],
@@ -65,7 +84,7 @@ try {
       results.push({ a, b, score, same, guards });
     }
   }
-  for (const threshold of [0.8, 0.9, 0.92, 0.95, 0.98]) {
+  for (const threshold of [0.8, 0.85, 0.9, 0.95, 0.98]) {
     const accepted = results.filter(({ score }) => score && score >= threshold);
     const hit = accepted.filter(({ guards }) => guards);
     const correct = hit.filter(({ same }) => same).length;
@@ -73,7 +92,7 @@ try {
     const rawWrong = accepted.filter(({ same }) => !same).length;
     console.log(`${threshold} · ${correct}/${positives.length} paraphrases · ${wrong}/${negatives.length} wrong hits · ${rawWrong} near misses above cosine threshold`);
     assert.equal(wrong, 0, JSON.stringify(hit.filter((pair) => !pair.same)));
-    if (threshold === 0.92) assert.ok(correct >= 10, 'Unexpected decline in useful matches');
+    if (threshold === 0.85) assert.ok(correct >= 20, 'Unexpected decline in useful matches');
   }
 } finally {
   await service.onApplicationShutdown();

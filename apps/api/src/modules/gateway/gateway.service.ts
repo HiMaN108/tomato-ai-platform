@@ -12,7 +12,6 @@ import { outputCheck, repairRequest, type OutputCheck } from '../guardrails/stru
 import { classificationRequest, keywordMatch } from '../guardrails/topics.js';
 import type { ChatRequest, Chunk, Completion, Usage } from './chat.types.js';
 import { GatewayError } from './openai-error.js';
-import type { Target } from './providers/catalogue.js';
 import { complete, openStream, ProviderError } from './providers/provider-client.js';
 import { RequestCharge } from './request-charge.js';
 import { RequestTrace } from './request-trace.js';
@@ -58,6 +57,8 @@ interface Run {
   providerMs: number;
   fallback: boolean;
   cache: Answer<unknown>['cache'];
+  /** Set after a miss. Stores the answer for the next similar question. */
+  remember?: (content: string) => void;
 }
 
 const blocked = () => new GatewayError(400, 'content_policy_violation', 'This request concerns a topic blocked by your team.');
@@ -84,9 +85,11 @@ export class GatewayService {
         const answer = await this.buffered(run);
         return { ...answer, value: asChunks(answer.value) };
       }
+      const cached = await this.cached(run);
+      if (cached) return { ...cached, value: asChunks(cached.value) };
       const outcome = await this.router.run(this.call(run, run.route, 'stream'), (target) => openStream(target, run.request, context.client));
       const answer = this.answer(run, outcome);
-      return { ...answer, value: this.watch(answer.value, run, answer.target) };
+      return { ...answer, value: this.watch(answer.value, run, answer) };
     });
   }
 
@@ -154,25 +157,35 @@ export class GatewayService {
     return result;
   }
 
-  private async buffered(run: Run): Promise<Answer<Completion>> {
-    const request = { ...run.request, stream: false };
+  /** Answers from this team's cache, or returns nothing and prepares to remember the new answer. */
+  private async cached(run: Run): Promise<Answer<Completion> | undefined> {
     const target = run.route.candidates[0];
     const { context } = run;
     const caller = context.caller;
     const key = run.assignment?.experiment.mode !== 'split' && !run.pii && !context.exactModel && !context.chaos.size && caller.cacheEnabled &&
       cacheKey(run.request, run.route.name, target.model, caller.cacheEpoch);
     const lookup = key ? await this.cache.lookup(caller, key) : null;
-    if (lookup && 'hit' in lookup) {
-      run.cache = 'hit';
-      const value: Completion = {
-        choices: [{ index: 0, message: { role: 'assistant', content: lookup.hit }, finish_reason: 'stop' }],
-        usage: run.charge.usage,
-      };
-      const cached = this.answer(run, { target, value, providerMs: 0, fallback: false });
-      this.finish(run, 'ok');
-      return cached;
+    if (!lookup) return;
+    if ('save' in lookup) {
+      run.cache = 'miss';
+      run.remember = lookup.save;
+      return;
     }
-    if (lookup) run.cache = 'miss';
+    run.cache = 'hit';
+    const value: Completion = {
+      choices: [{ index: 0, message: { role: 'assistant', content: lookup.hit }, finish_reason: 'stop' }],
+      usage: run.charge.usage,
+    };
+    const answer = this.answer(run, { target, value, providerMs: 0, fallback: false });
+    this.finish(run, 'ok');
+    return answer;
+  }
+
+  private async buffered(run: Run): Promise<Answer<Completion>> {
+    const cached = await this.cached(run);
+    if (cached) return cached;
+    const request = { ...run.request, stream: false };
+    const { context } = run;
     let outcome = await this.generate(run, request, run.route);
     if (run.check && !run.check(outcome.value)) {
       run.trace.stage('repair');
@@ -197,8 +210,9 @@ export class GatewayService {
       }
     }
     this.finish(run, 'ok');
-    if (lookup && !answer.fallback && choice.finish_reason === 'stop' && !choice.message.tool_calls &&
-        !choice.message.refusal && typeof choice.message.content === 'string') lookup.save(choice.message.content);
+    // A fallback model may be weaker than the one this team chose, so its answer is not reused.
+    if (!answer.fallback && choice.finish_reason === 'stop' && !choice.message.tool_calls &&
+        !choice.message.refusal && typeof content === 'string') run.remember?.(content);
     return answer;
   }
 
@@ -214,14 +228,21 @@ export class GatewayService {
   }
 
   /** Charge even when a stream broke or the client hung up. */
-  private async *watch(chunks: AsyncGenerator<Chunk>, run: Run, target: Target): AsyncGenerator<Chunk> {
+  private async *watch(chunks: AsyncGenerator<Chunk>, run: Run, { target, fallback }: Answer<unknown>): AsyncGenerator<Chunk> {
     let usage: Usage | undefined;
-    let written = '';
+    let text = '';
+    let tools = '';
+    let complete = false;
     let outcome: 'ok' | 'failed' | 'client_left' = 'client_left';
     try {
       for await (const chunk of chunks) {
         usage = chunk.usage ?? usage;
-        for (const { delta } of chunk.choices) written += (delta.content as string | null) ?? JSON.stringify(delta.tool_calls ?? '');
+        for (const { delta, finish_reason } of chunk.choices) {
+          if (typeof delta.content === 'string') text += delta.content;
+          // A refusal or a tool call is not an answer that another question can reuse.
+          if (delta.tool_calls || delta.refusal) tools += JSON.stringify(delta.tool_calls ?? delta.refusal);
+          if (finish_reason) complete = finish_reason === 'stop';
+        }
         if (chunk.choices.length > 0) yield { choices: chunk.choices };
       }
       outcome = 'ok';
@@ -232,9 +253,10 @@ export class GatewayService {
       }
       throw error;
     } finally {
-      run.charge.add(target, run.request, usage, written, outcome !== 'ok');
+      run.charge.add(target, run.request, usage, text + tools, outcome !== 'ok');
       this.finish(run, outcome);
     }
+    if (complete && !tools && !fallback) run.remember?.(text);
     yield { choices: [], usage: { ...usage, ...run.charge.usage } };
   }
 

@@ -39,7 +39,7 @@ export class Team {
   @Column({ type: 'integer', default: 3600 })
   cache_ttl_seconds: number;
 
-  @Column({ type: 'double precision', default: 0.92 })
+  @Column({ type: 'double precision', default: 0.85 })
   cache_threshold: number;
 
   @Column({ type: 'bigint', default: 0, select: false })

@@ -42,7 +42,7 @@ export function Settings({ team }: { team: Team }) {
             <Field topic="threshold" label="Minimum similarity" name="threshold" type="number" step="any" min={0.8} max={1} defaultValue={team.cache_threshold} required />
             <Field topic="ttl" label="Lifetime in seconds" name="ttl" type="number" min={1} max={604800} defaultValue={team.cache_ttl_seconds} required />
           </fieldset>
-          <p className="hint">Only eligible single-turn, temperature-zero requests can reuse an answer. Saving policies invalidates this team’s previous cache.</p>
+          <p className="hint">Single questions without tools, private data or a temperature above 0 can reuse an answer. Saving policies invalidates this team’s previous cache.</p>
         </div>
       </div>
       <ErrorText>{error}</ErrorText>

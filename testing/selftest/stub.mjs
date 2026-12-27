@@ -7,7 +7,9 @@ const broken = process.env.BREAK ?? '';
 const teams = new Map(), traces = new Map();
 const NAMES = ['alpha', 'beta'];
 const PII = /[\w.]+@[\w.]+\w|\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{4} \d{4} \d{4}\b|(?:\+91 ?)?\b[6-9]\d{4} ?\d{5}\b|[०-९]{10}/g;
-const norm = (s) => s.toLowerCase().replace("what's", 'what is').replace(' city', '');
+const norm = (s) => s.toLowerCase().replace("what's", 'what is').replace(' city', '')
+  .replace('what are the steps to', 'how do i').replace('tell me about', 'what is')
+  .replace('which planet is the largest', 'what is the largest planet').replace('?', '');
 
 createServer(async (req, res) => {
   let raw = ''; for await (const c of req) raw += c;
@@ -38,11 +40,12 @@ createServer(async (req, res) => {
   const store = broken === 'isolation' ? teams : team.cache;
   const question = broken === 'cache-guard' ? norm(text).replace(/\d+|\bnot /g, '') : norm(text);
   const has = store === teams ? (globalThis.shared ??= new Set()) : store;
-  const hit = text === original && has.has(question) || (broken === 'cache-guard' && has.has(question));
+  const skip = body.cache === false || body.temperature > 0;
+  const hit = !skip && text === original && has.has(question) || (broken === 'cache-guard' && has.has(question));
   has.add(question);
 
   const head = { 'x-tomato-request-id': id, 'x-tomato-provider': provider, 'x-tomato-fallback': String(down === NAMES[0]),
-    'x-tomato-cache': hit ? 'hit' : 'miss', 'x-tomato-overhead-ms': '1.5' };
+    'x-tomato-cache': skip ? 'bypass' : hit ? 'hit' : 'miss', 'x-tomato-overhead-ms': '1.5' };
   const usage = { prompt_tokens: 5, completion_tokens: 5, total_tokens: 10 };
   traces.set(id, { input: text, route: 'auto', provider, prompt_tokens: 5, completion_tokens: 5, cost_inr: 0.001, latency_ms: 2, cache_hit: hit, fallback: false });
 

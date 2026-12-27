@@ -16,7 +16,7 @@ async function worker() {
       const res = await fetch(`${BASE}/v1/chat/completions`, {
         method: 'POST',
         headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ model: 'auto', stream: true, max_tokens: 200, messages: user(`Say hello ${unique()}`) }),
+        body: JSON.stringify({ model: 'auto', stream: true, max_tokens: 200, ...(process.env.CACHE === 'off' && { cache: false }), messages: user(`Say hello ${unique()}`) }),
         signal: AbortSignal.timeout(60000),
       });
       let text = '', first;

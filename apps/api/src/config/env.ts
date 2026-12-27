@@ -58,6 +58,8 @@ export const env = {
   mcpAdminToken,
   mcpEnabled: process.env.MCP_ENABLED === 'true',
   redisUrl: required('REDIS_URL'),
+  /** A slower lookup counts as a miss, so the cache can never make a request wait. */
+  cacheBudgetMs: positiveInt('CACHE_BUDGET_MS', 40),
   usdInr: positiveNumber('USD_INR'),
   dailyCapInr: positiveNumber('DAILY_CAP_INR'),
   production: process.env.NODE_ENV === 'production',

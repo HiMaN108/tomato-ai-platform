@@ -14,7 +14,7 @@ test('policy changes and revocations invalidate a second API replica immediately
       await exited;
     }
   });
-  const base = 'http://127.0.0.1:8083';
+  const base = 'http://127.0.0.1:' + (process.env.QA_REPLICA_PORT ?? '8083');
   await until(async () => {
     const response = await fetch(base + '/api/health', { redirect: 'error' }).catch(() => null);
     return response && (await response.json()).simulated;
