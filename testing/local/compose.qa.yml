@@ -1,0 +1,39 @@
+# Local acceptance run. Overlay the real services with fake keys and an isolated provider network.
+x-offline: &offline
+  NODE_OPTIONS: --import=/qa/fixture-only.mjs
+  OFFLINE_QA: "true"
+  GROQ_API_KEY: local-groq
+  GEMINI_API_KEY: local-gemini
+  OPENAI_API_KEY: ""
+
+services:
+  api:
+    environment:
+      <<: *offline
+      MCP_ENABLED: "true"
+      MCP_ADMIN_TOKEN: offline-qa-analytics-read-only-fixture
+      EVAL_HOOKS: "true"
+    volumes: [./testing/local/fixture-only.mjs:/qa/fixture-only.mjs:ro]
+    depends_on:
+      providers: {condition: service_started}
+  worker:
+    environment: *offline
+    volumes: [./testing/local/fixture-only.mjs:/qa/fixture-only.mjs:ro]
+    depends_on:
+      providers: {condition: service_started}
+  web:
+    environment:
+      OFFLINE_QA: "true"
+  edge:
+    networks: [default, loopback]
+  providers:
+    image: node:24-bookworm-slim
+    user: node
+    command: ["node", "/qa/providers.mjs"]
+    environment:
+      FIXTURE_HOST: 0.0.0.0
+    volumes: [./testing/local/providers.mjs:/qa/providers.mjs:ro]
+networks:
+  default:
+    internal: true
+  loopback: {}
