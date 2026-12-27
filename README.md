@@ -2,6 +2,8 @@
 
 One internal, OpenAI-compatible LLM gateway for Tomato's product teams: it controls spend, survives provider outages, hides personal data and records every request. A refund agent runs on it. Built for India AI Open, Round 2.
 
+**Live:** https://tomato-ai-platform.up.railway.app
+
 [Architecture](ARCHITECTURE.md) · [Deploy](deploy/README.md) · [Run locally](RUN_PROJECT.md) · [Testing](testing/README.md)
 
 ## Feature status
@@ -45,7 +47,7 @@ Open http://localhost:3000. The API runs on port 8080. More help is in [RUN_PROJ
 | Team: Customer Support | `support@tomato.test` | `Team@12345` |
 | Team: Restaurant Partners | `partners@tomato.test` | `Team@12345` |
 
-A public deployment uses its own passwords, set in `.env.production`.
+The live link uses different passwords, which are not in this repository.
 
 ## Call the gateway
 
@@ -86,12 +88,13 @@ The Playground page does the first four without code.
 - Free provider plans are too small for automated grading. Groq's free plan allows 100 requests a day. Use funded accounts.
 - "Best quality" uses our own ranking of the models, not a measurement.
 - Teams cannot be deleted.
-- The Compose setup runs on one server.
+- The Compose setup runs on one server. On Railway, the API and the background worker share one process.
 
 ## AI usage log
 
 | Date | AI was used for | How it was checked |
 |---|---|---|
+| 27 Dec | Deployment to Railway (Claude Code) | All 58 black-box tests against the live link. A new check showed that streams were compressed and arrived all at once; fixed. A refund reply said a pending refund was refused; fixed and checked in the browser |
 | 27 Dec | Full black-box run on real models (Claude Code) | Two cache tests failed that passed on simulators: fallback answers and answers cut at `max_tokens` were never cached. Fixed, with four new tests, then passed on real models |
 | 27 Dec | Dated model prices (Claude Code) | A test at the second the price changes. Google's pricing page confirmed that Gemini 3.6 Flash doubles on 1 Jan |
 | 27 Dec | Production install (Claude Code) | Ran the full stack in containers. The first install failed because a database script could not run, so the start-up job now creates the login itself. Then: all black-box tests, password rotation, a restored backup |

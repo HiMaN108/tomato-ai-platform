@@ -61,10 +61,28 @@ alias dc='docker compose --env-file .env.production -f compose.production.yml'
 - `TOMATO_DB_PASSWORD` and `REDIS_PASSWORD` can be changed in `.env.production`. `POSTGRES_PASSWORD` cannot: change it inside Postgres first.
 - `SEED_*` passwords apply only when a login is first created.
 
+## Railway
+
+The live link runs here, from four services in one region. Keep the service names, because the addresses below use them.
+
+| Service | Source | Volume | Important settings |
+|---|---|---|---|
+| `database` | `pgvector/pgvector:pg18` | `/var/lib/postgresql` | `POSTGRES_*`, as in the Compose file |
+| `redis` | `redis:8-alpine` | `/data` | A password, append-only file on, `noeviction` |
+| `api` | This repo, `APP=api` | None | `SERVICE_ROLE=all`, `PORT=8080`, `HOST=::`, `TRUST_PROXY_HOPS=2`, health check `/api/health` |
+| `web` | This repo, `APP=web` | None | `API_URL=http://api.railway.internal:8080`, `PORT=3000`, `HOSTNAME=::`, health check `/login`. The only public service |
+
+- `api` needs the same settings as in the Compose file. Its `DATABASE_URL` uses the limited `tomato_runtime` login.
+- Pre-deploy command for `api`: run `node dist/database/migrate.js`, then `node dist/database/seed.js`, with `DATABASE_URL` set to the owner login. The start command removes the owner login and seed passwords before the app starts.
+- Release from a clean checkout: `railway up --service api`, then `railway up --service web`.
+- `railway redeploy` reuses the old settings. After changing a setting, use `railway up`.
+- The API and the background worker share one process because the trial plan allows five services. On a paid plan, add a second copy of `api` with `SERVICE_ROLE=worker`, and set the first to `SERVICE_ROLE=api`.
+- On a 500 MB volume, start Postgres with `-c max_wal_size=128MB`, or its log can fill the disk.
+
 ## Other hosts
 
-The `Dockerfile` has two targets, `api` and `web`. On a platform such as Railway, run `api` twice, with `SERVICE_ROLE=api` and `SERVICE_ROLE=worker`, plus `web`, Postgres with pgvector, and Redis. We have not tested this. Watch for:
+The `Dockerfile` builds `api` or `web`: choose a target, or set the build argument `APP`. Watch for:
 
 - `API_URL` is fixed when the web image is **built**. The default is `http://api:8080`.
-- Run `node dist/database/migrate.js && node dist/database/seed.js` before the API starts.
+- Migrations and the seed run before the API starts.
 - Set `TRUST_PROXY_HOPS` to the number of proxies in front of the API, or login limits apply to everyone together.

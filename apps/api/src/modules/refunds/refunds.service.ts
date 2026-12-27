@@ -89,8 +89,8 @@ export class RefundsService {
     let order = await this.lookup(teamId, orderId);
     const steps: Step[] = [];
     const messages: Message[] = [
-      { role: 'system', content: 'You resolve mock Tomato order refunds. First call get_order. Only call issue_refund if the operator approved and the lookup says eligible. Then write the reply to the customer in plain text, in at most three short sentences, without markdown. State only what the tool results say. If a refund is recorded, say it has been recorded. Do not mention when or how money arrives, and do not offer a replacement, credit, or any other help.' },
-      { role: 'user', content: `Order ${orderId}. Problem: ${dto.reason}. Operator approval: ${dto.approve ? 'yes' : 'no'}.` },
+      { role: 'system', content: 'You resolve mock Tomato order refunds. First call get_order. Only call issue_refund if the operator approved and the lookup says eligible. Then write the reply to the customer in plain text, in at most three short sentences, without markdown. State only what the tool results say. If a refund is recorded, say it has been recorded. If the order is eligible but approval is pending, say only that it qualifies for a full refund and is waiting for approval. Never say that approval was refused. Do not mention when or how money arrives, and do not offer a replacement, credit, or any other help.' },
+      { role: 'user', content: `Order ${orderId}. Problem: ${dto.reason}. Operator approval: ${dto.approve ? 'yes' : 'pending'}.` },
     ];
     const signal = AbortSignal.timeout(100_000);
     let error: string | undefined;

@@ -28,12 +28,13 @@ BASE_URL=https://<live-link> npm run load         # 50 concurrent streams
 | Suite | Result | Providers |
 |---|---|---|
 | Unit tests (`npm test` in the root) | 121 passed | None |
-| Black-box suites | 58 passed | Real Groq and Gemini |
+| Black-box suites | 58 passed against the live link | Real Groq and Gemini |
+| Black-box suites | 58 passed locally | Real Groq and Gemini |
 | Black-box suites | 58 passed, also against the production containers | Simulated |
 | Integration tests in `local/` | 21 passed | Simulated |
 | Self-test | Passed: the suites catch every feature it breaks | Fake server |
 
-On real models, the suites ran one at a time with a pause between them, because Groq's free plan allows 10 requests a minute. Resilience and guardrails ran just before the last cache change, the others after it. The refund agent and an evaluation were tried on real models in the browser.
+On the live link, the only later change was the wording of the refund agent's prompt, checked in the browser. On real models, the suites ran one at a time with a pause between them, because Groq's free plan allows 10 requests a minute. Resilience and guardrails ran just before the last cache change, the others after it. The refund agent and an evaluation were tried on real models in the browser.
 
 `npm run selftest` uses a fake server in `selftest/`, which is never deployed. It proves two things: the tests pass on correct behaviour, and they fail when a feature is broken.
 

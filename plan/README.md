@@ -31,9 +31,9 @@ Tests live in [`../testing`](../testing/README.md).
 - [x] Guardrails, semantic cache, prompt registry, evaluations and refund agent
 - [x] Shadow traffic, A/B routing, MCP server, Hindi redaction
 - [x] Load test, production containers, deployment guide
-- [ ] First deployment
+- [x] First deployment: https://tomato-ai-platform.up.railway.app
 - [ ] Provider accounts funded (free limits are too small for grading)
-- [ ] Full test run against the live link
+- [x] Full test run against the live link
 
 ## Submission text
 
