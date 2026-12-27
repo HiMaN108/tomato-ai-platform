@@ -43,9 +43,9 @@ export abstract class StreamConsumer<T> implements OnApplicationBootstrap, OnApp
           | [string, StreamEntry[]][]
           | null;
         await this.move(fresh?.[0][1] ?? []);
-      } catch (error) {
+      } catch {
         if (this.stopped) return;
-        console.error(JSON.stringify({ event: 'consumer_error', stream: this.stream, message: (error as Error).message }));
+        console.error(JSON.stringify({ event: 'consumer_error', stream: this.stream }));
         await sleep(1000);
       }
     }

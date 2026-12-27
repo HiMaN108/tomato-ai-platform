@@ -1,4 +1,5 @@
-import { createParamDecorator, SetMetadata, type ExecutionContext } from '@nestjs/common';
+import { isUUID } from 'class-validator';
+import { NotFoundException, createParamDecorator, SetMetadata, type ExecutionContext } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import type { UserRole } from '../users/user.entity.js';
 
@@ -20,7 +21,16 @@ export const CurrentUser = createParamDecorator(
   (_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest<AuthedRequest>().user,
 );
 
-/** The signed-in member's team. It comes from the session, never from the request, so it cannot be forged. */
+/** Admin workspaces have an explicit team in the path. A member can only address their own workspace. */
+export const WorkspaceTeam = createParamDecorator((_: unknown, context: ExecutionContext) => {
+  const { params, user } = context.switchToHttp().getRequest<AuthedRequest>();
+  const { teamId } = params as { teamId?: string };
+  if (!user || !teamId || !isUUID(teamId) || (user.role !== 'admin' && teamId !== user.team_id)) {
+    throw new NotFoundException('Workspace unavailable');
+  }
+  return teamId;
+});
+
 export const CurrentTeamId = createParamDecorator((_: unknown, context: ExecutionContext) => {
   const teamId = context.switchToHttp().getRequest<AuthedRequest>().user?.team_id;
   if (!teamId) throw new Error('CurrentTeamId used on a route that is not limited to members');

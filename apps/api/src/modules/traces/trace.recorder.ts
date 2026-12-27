@@ -16,7 +16,7 @@ export const recorderLimits = { buffer: 5000, batch: 500, flushMs: 200, stream: 
 export class TraceRecorder implements OnApplicationBootstrap, OnApplicationShutdown {
   private buffer: Trace[] = [];
   private dropped = 0;
-  private flushing = false;
+  private flushing?: Promise<void>;
   private timer?: NodeJS.Timeout;
 
   constructor(
@@ -39,9 +39,12 @@ export class TraceRecorder implements OnApplicationBootstrap, OnApplicationShutd
     else this.dropped++;
   }
 
-  async flush(): Promise<void> {
-    if (this.flushing) return;
-    this.flushing = true;
+  flush(): Promise<void> {
+    this.flushing ??= this.drain().finally(() => { this.flushing = undefined; });
+    return this.flushing;
+  }
+
+  private async drain(): Promise<void> {
     try {
       while (this.buffer.length > 0) {
         const batch = this.buffer.slice(0, recorderLimits.batch);
@@ -52,11 +55,9 @@ export class TraceRecorder implements OnApplicationBootstrap, OnApplicationShutd
         console.error(JSON.stringify({ event: 'traces_dropped', count: this.dropped }));
         this.dropped = 0;
       }
-    } catch (error) {
+    } catch {
       // Redis and Postgres are both down. The batch stays in the buffer for the next try.
-      console.error(JSON.stringify({ event: 'traces_waiting', count: this.buffer.length, message: (error as Error).message }));
-    } finally {
-      this.flushing = false;
+      console.error(JSON.stringify({ event: 'traces_waiting', count: this.buffer.length }));
     }
   }
 

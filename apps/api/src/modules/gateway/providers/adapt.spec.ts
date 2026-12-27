@@ -47,6 +47,12 @@ describe('adaptRequest', () => {
 });
 
 describe('responses', () => {
+  it('treats invalid provider counts as missing so the ledger falls back to an estimate', () => {
+    const usage = { prompt_tokens: 5, completion_tokens: -3, total_tokens: 2 };
+    expect(normaliseCompletion({ choices: [], usage }).usage).toBeUndefined();
+    expect(createChunkNormaliser()({ choices: [], usage: { ...usage, completion_tokens: NaN } }).usage).toBeUndefined();
+  });
+
   it('drops reasoning from a completion', () => {
     const { choices } = normaliseCompletion({
       choices: [{ index: 0, message: { role: 'assistant', content: 'hi', reasoning: 'secret' }, finish_reason: 'stop' }],

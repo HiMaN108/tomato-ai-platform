@@ -1,3 +1,4 @@
+import { services } from '../../config/env.js';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -11,9 +12,9 @@ import { SessionGuard } from './session.guard.js';
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, Session]),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
   ],
-  controllers: [AuthController],
+  controllers: services.control ? [AuthController] : [],
   providers: [AuthService, { provide: APP_GUARD, useClass: SessionGuard }],
 })
 export class AuthModule {}

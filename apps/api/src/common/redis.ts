@@ -5,7 +5,7 @@ function connect(options: RedisOptions): Redis {
   const redis = new Redis(env.redisUrl, options);
   let down = false;
   redis.on('error', (error: Error & { code?: string }) => {
-    if (!down) console.error(JSON.stringify({ event: 'redis_down', reason: error.code ?? error.message }));
+    if (!down) console.error(JSON.stringify({ event: 'redis_down', reason: error.code && /^[A-Z_]{1,32}$/.test(error.code) ? error.code : 'unavailable' }));
     down = true;
   });
   redis.on('ready', () => {

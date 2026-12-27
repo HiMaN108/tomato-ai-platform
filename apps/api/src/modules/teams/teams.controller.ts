@@ -14,6 +14,11 @@ export class AdminTeamsController {
     return this.teams.list();
   }
 
+  @Get(':id')
+  get(@Param('id', ParseUUIDPipe) id: string) {
+    return this.teams.get(id);
+  }
+
   @Post()
   create(@Body() dto: CreateTeamDto) {
     return this.teams.create(dto);

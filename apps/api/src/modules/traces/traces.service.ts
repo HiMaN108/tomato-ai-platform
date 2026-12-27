@@ -22,6 +22,9 @@ export interface Activity {
     failed: number;
     limited: number;
     fallbacks: number;
+    cache_hits: number;
+    cache_lookups: number;
+    cache_hit_rate: number | null;
     p50_ms: number | null;
     p95_ms: number | null;
     overhead_p95_ms: number | null;
@@ -59,8 +62,8 @@ export class TracesService {
 
   list(teamId: string | null, { range, show, tests }: ActivityQueryDto) {
     return this.traces.query<Partial<Trace>[]>(
-      `SELECT request_id, traces.created_at, teams.name AS team, outcome, status, error_code, route, provider, model,
-              stream, fallback, cache_hit, total_tokens, cost_inr::float8 AS cost_inr, latency_ms
+      `SELECT request_id, traces.created_at, teams.name AS team, source, prompt_version, outcome, status, error_code, route, provider, model,
+              stream, fallback, cache_hit, cache_status, total_tokens, cost_inr::float8 AS cost_inr, latency_ms
        FROM traces LEFT JOIN teams ON teams.id = team_id
        WHERE ${VISIBLE} AND traces.created_at >= now() - $3::interval AND ($4 = 'all' OR outcome <> 'ok' OR fallback)
        ORDER BY traces.created_at DESC LIMIT ${LIST_LIMIT}`,
@@ -78,6 +81,9 @@ export class TracesService {
                 count(*) FILTER (WHERE outcome = 'failed')::int AS failed,
                 count(*) FILTER (WHERE outcome = 'limited')::int AS limited,
                 count(*) FILTER (WHERE outcome = 'ok' AND fallback)::int AS fallbacks,
+                count(*) FILTER (WHERE cache_hit)::int AS cache_hits,
+                count(*) FILTER (WHERE cache_status <> 'bypass')::int AS cache_lookups,
+                count(*) FILTER (WHERE cache_hit)::float8 / nullif(count(*) FILTER (WHERE cache_status <> 'bypass'), 0) AS cache_hit_rate,
                 ${percentile(0.5, 'latency_ms')} AS p50_ms,
                 ${percentile(0.95, 'latency_ms')} AS p95_ms,
                 ${percentile(0.95, 'overhead_ms')} AS overhead_p95_ms

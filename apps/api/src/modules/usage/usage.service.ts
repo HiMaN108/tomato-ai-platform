@@ -32,6 +32,21 @@ export class UsageService {
     return (await this.monthByTeam(teamId)).get(teamId) ?? { spent_inr: 0, spent_tokens: 0 };
   }
 
+  async byDay(teamId: string | null, day: 'today' | 'yesterday', limit: number) {
+    const dayMs = 86_400_000;
+    const { dayStart, day: date } = istPeriod(Date.now() - (day === 'yesterday' ? dayMs : 0));
+    const teams = await this.entries.query(
+      `SELECT t.name AS team,t.id AS team_id,count(*)::int AS requests,
+         sum(u.cost_inr)::float8 AS cost_inr,sum(u.total_tokens)::float8 AS total_tokens
+       FROM usage_ledger u JOIN teams t ON t.id=u.team_id
+       WHERE u.created_at >= $1 AND u.created_at < $2 AND
+         (($3::uuid IS NULL AND NOT t.is_test) OR t.id=$3)
+       GROUP BY t.id ORDER BY cost_inr DESC, t.id LIMIT $4`,
+      [dayStart, new Date(dayStart.getTime() + dayMs), teamId, limit],
+    );
+    return { date, timezone: 'Asia/Kolkata', teams };
+  }
+
   async todayInr(): Promise<number> {
     const [{ total }] = await this.entries.query<{ total: number }[]>(
       'SELECT coalesce(sum(cost_inr), 0)::float8 AS total FROM usage_ledger WHERE created_at >= $1',

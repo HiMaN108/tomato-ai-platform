@@ -7,6 +7,9 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 export type TraceOutcome = 'ok' | 'failed' | 'limited' | 'rejected' | 'client_left';
 
 export interface TraceAttempt {
+  phase?: 'classify' | 'answer' | 'repair';
+  cost_inr?: number;
+  tokens?: number;
   provider: string;
   model: string;
   /** "ok", "skipped" when the breaker is open, or why it failed. */
@@ -26,6 +29,27 @@ export interface TraceAttempt {
 export class Trace {
   @PrimaryColumn({ type: 'uuid' })
   request_id: string;
+
+  @Column({ type: 'uuid', nullable: true })
+  prompt_id?: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  prompt_version?: number | null;
+
+  @Column({ type: 'text', default: 'api' })
+  source?: string;
+
+  @Column({ type: 'uuid', nullable: true })
+  experiment_id?: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  variant?: string | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  parent_request_id?: string | null;
+
+  @Column({ type: 'boolean', nullable: true })
+  output_agrees?: boolean | null;
 
   @Column({ type: 'uuid' })
   team_id: string;
@@ -62,6 +86,9 @@ export class Trace {
 
   @Column({ type: 'boolean' })
   cache_hit: boolean;
+
+  @Column({ type: 'text', default: 'bypass' })
+  cache_status?: 'hit' | 'miss' | 'bypass';
 
   @Column({ type: 'integer' })
   prompt_tokens: number;

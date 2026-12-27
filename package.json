@@ -1,14 +1,27 @@
 {
   "name": "tomato-ai-platform",
   "private": true,
-  "engines": { "node": ">=24" },
-  "workspaces": ["apps/*"],
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev": "concurrently -k -n api,web -c red,blue \"npm run start:dev -w api\" \"npm run dev -w web\"",
     "build": "npm run build --workspaces",
     "lint": "npm run lint --workspaces",
     "test": "npm test -w api",
-    "db:setup": "npm run db:setup -w api"
+    "db:setup": "npm run db:setup -w api",
+    "model:setup": "node apps/api/scripts/download-model.mjs",
+    "qa:setup": "npm run build -w api && node --import ./testing/local/environment.mjs apps/api/dist/database/migrate.js && node --import ./testing/local/environment.mjs apps/api/dist/database/seed.js",
+    "qa:api": "node --import ./testing/local/environment.mjs apps/api/dist/main.js",
+    "qa:providers": "node testing/local/providers.mjs",
+    "qa:web": "OFFLINE_QA=true API_URL=http://127.0.0.1:8081 npm run dev -w web -- --hostname 127.0.0.1",
+    "qa:pairs": "node testing/local/cache-pairs.mjs"
   },
-  "devDependencies": { "concurrently": "^9.2.1" }
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "playwright": "^1.66.1"
+  }
 }

@@ -33,6 +33,18 @@ export class Team {
   @Column({ type: 'text', default: 'cheapest' })
   routing_policy: Policy;
 
+  @Column({ type: 'boolean', default: true })
+  cache_enabled: boolean;
+
+  @Column({ type: 'integer', default: 3600 })
+  cache_ttl_seconds: number;
+
+  @Column({ type: 'double precision', default: 0.92 })
+  cache_threshold: number;
+
+  @Column({ type: 'bigint', default: 0, select: false })
+  cache_epoch: string;
+
   /** Made by the eval hook. */
   @Column({ type: 'boolean', default: false })
   is_test: boolean;

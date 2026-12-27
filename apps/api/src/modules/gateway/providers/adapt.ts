@@ -60,9 +60,12 @@ function cleanMessage({ role, content, refusal, tool_calls }: Partial<Message>):
 }
 
 /** Groq adds its internal timings to usage. */
-function cleanUsage<T extends Usage | null | undefined>(usage: T): T | Usage {
+function cleanUsage<T extends Usage | null | undefined>(usage: T): T | Usage | undefined {
   if (!usage) return usage;
   const { prompt_tokens, completion_tokens, total_tokens, prompt_tokens_details, completion_tokens_details } = usage;
+  const counts = [prompt_tokens, completion_tokens, total_tokens];
+  if (!counts.every((count) => Number.isSafeInteger(count) && count >= 0 && count <= 100_000_000) ||
+      total_tokens < Math.max(prompt_tokens, completion_tokens)) return undefined;
   return {
     prompt_tokens,
     completion_tokens,

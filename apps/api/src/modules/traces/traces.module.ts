@@ -1,3 +1,4 @@
+import { services } from '../../config/env.js';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { connectFast } from '../../common/redis.js';
@@ -10,8 +11,11 @@ import { TracesService } from './traces.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Trace]), ApiKeysModule],
-  controllers: [KeyTracesController, AdminTracesController, TeamTracesController],
-  providers: [TracesService, TraceRecorder, TraceConsumer, { provide: TRACES_REDIS, useFactory: connectFast }],
-  exports: [TraceRecorder],
+  controllers: [
+    ...(services.gateway ? [KeyTracesController] : []),
+    ...(services.control ? [AdminTracesController, TeamTracesController] : []),
+  ],
+  providers: [TracesService, TraceRecorder, ...(services.worker ? [TraceConsumer] : []), { provide: TRACES_REDIS, useFactory: connectFast }],
+  exports: [TraceRecorder, TracesService],
 })
 export class TracesModule {}

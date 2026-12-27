@@ -9,6 +9,12 @@ export interface OpenAiError {
   code: string;
 }
 
+export class GatewayError extends HttpException {
+  constructor(status: number, readonly code: string, message: string) {
+    super(message, status);
+  }
+}
+
 const CODES: Record<number, [type: string, code: string]> = {
   400: ['invalid_request_error', 'invalid_request'],
   401: ['authentication_error', 'invalid_api_key'],
@@ -17,9 +23,12 @@ const CODES: Record<number, [type: string, code: string]> = {
 };
 
 export function toOpenAiError(error: unknown): OpenAiError {
+  if (error instanceof GatewayError) {
+    return { status: error.getStatus(), message: error.message, type: error.getStatus() >= 500 ? 'server_error' : 'invalid_request_error', code: error.code };
+  }
   if (error instanceof ProviderError) {
     if (error.status === 400 || error.status === 422) {
-      return { status: 400, message: error.message, type: 'invalid_request_error', code: 'invalid_request' };
+      return { status: 400, message: 'The selected model rejected the request. Check the messages, tools and model parameters.', type: 'invalid_request_error', code: 'invalid_request' };
     }
     // The provider's own message is kept back: it can describe our account.
     return { status: 503, message: 'No AI provider could answer. Try again shortly.', type: 'server_error', code: 'all_providers_failed' };

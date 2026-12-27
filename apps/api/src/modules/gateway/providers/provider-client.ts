@@ -3,7 +3,7 @@ import { adaptRequest, createChunkNormaliser, normaliseCompletion } from './adap
 import type { Target } from './catalogue.js';
 
 /** For one attempt. Short enough that another provider still has time to answer. */
-export const timeouts = { completion: 30_000, firstChunk: 10_000, nextChunk: 30_000 };
+export const timeouts = { completion: 18_000, firstChunk: 10_000, nextChunk: 30_000 };
 
 export type FailureReason = 'http' | 'timeout' | 'network' | 'client_left' | 'bad_response' | 'chaos' | 'unavailable';
 
@@ -59,6 +59,7 @@ async function send(target: Target, request: ChatRequest, signal: AbortSignal): 
   const { baseUrl, apiKey, name } = target.provider;
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
+    redirect: 'error',
     headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
     body: JSON.stringify(adaptRequest(target, request)),
     signal,

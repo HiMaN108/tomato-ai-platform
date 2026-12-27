@@ -12,7 +12,8 @@ const model = { model: 'm', usdPerMillion: { input: 1, output: 1 }, quality: 1, 
 const tokens = (n: number) => ({ prompt_tokens: n, completion_tokens: 0, total_tokens: n });
 const ONE_RUPEE = tokens(10_000);
 
-const redis = new Redis('redis://localhost:6380/15', { maxRetriesPerRequest: 0, enableOfflineQueue: true });
+const prefix = `tomato-test:${randomUUID()}:`;
+const redis = new Redis('redis://localhost:6380/15', { keyPrefix: prefix, maxRetriesPerRequest: 0, enableOfflineQueue: true });
 let recorded: UsageEntry[];
 let spent: { spent_inr: number; spent_tokens: number };
 let today: number;
@@ -27,15 +28,23 @@ let limits: LimitsService;
 let team: Limited;
 const admit = (more: Partial<Limited> = {}, estimate = ONE_RUPEE, on = limits) => on.admit(randomUUID(), { ...team, ...more }, model, estimate);
 
+async function clearTestKeys(): Promise<void> {
+  const names = (await redis.keys(`${prefix}*`)).map((key) => key.slice(prefix.length));
+  if (names.length) await redis.unlink(...names);
+}
+
 beforeEach(async () => {
-  await redis.flushdb();
+  await clearTestKeys();
   recorded = [];
   spent = { spent_inr: 0, spent_tokens: 0 };
   today = 0;
   limits = service();
   team = { teamId: randomUUID(), keyId: randomUUID(), rpm: 100, budgetInr: null, budgetTokens: null };
 });
-afterAll(() => redis.disconnect());
+afterAll(async () => {
+  await clearTestKeys();
+  redis.disconnect();
+});
 
 it('admits exactly the allowed number when 20 requests arrive together', async () => {
   const results = await Promise.allSettled(Array.from({ length: 20 }, () => admit({ rpm: 5 })));
@@ -75,7 +84,7 @@ it('gives the budget back when a request fails', async () => {
 });
 
 it('gives the budget back when a gateway crashed long ago', async () => {
-  await redis.zadd(`held:${team.teamId}`, Date.now() - 1, `crashed:${100_000_000}:1`);
+  await redis.zadd(`held:${team.teamId}`, Date.now() - 60_000, `crashed:${100_000_000}:1`);
   await expect(admit({ budgetInr: 1 })).resolves.toBeDefined();
 });
 
@@ -95,9 +104,38 @@ it('stops everyone at the daily cap', async () => {
   await expect(admit()).rejects.toMatchObject({ code: 'daily_cap_reached' });
 });
 
+it('holds and releases the shared daily cap across different teams', async () => {
+  today = 998;
+  const all = await Promise.allSettled(Array.from({ length: 15 }, () => admit({ teamId: randomUUID() })));
+  const tickets = all.flatMap((entry) => entry.status === 'fulfilled' ? [entry.value] : []);
+  expect(tickets).toHaveLength(2);
+  await limits.release(tickets[0]);
+  await limits.release(tickets[0]);
+  await limits.settle(tickets[1], model, tokens(5000), false);
+  await admit();
+  await admit();
+  await expect(admit()).rejects.toMatchObject({ code: 'daily_cap_reached' });
+});
+
+it('reclaims an abandoned global reservation even if the original team never returns', async () => {
+  today = 999;
+  const { reservation } = await admit();
+  await redis.zadd('held:all', Date.now() - 60_000, reservation);
+  await expect(admit({ teamId: randomUUID() })).resolves.toBeDefined();
+});
+
 describe('without Redis', () => {
   const dead = new Redis('redis://127.0.0.1:1', { maxRetriesPerRequest: 0, enableOfflineQueue: false, retryStrategy: () => null });
   dead.on('error', () => {});
+
+  it('still holds estimated spend for concurrent calls on the same process', async () => {
+    const offline = service(dead);
+    const [first, next] = await Promise.allSettled([admit({ budgetInr: 1 }, ONE_RUPEE, offline), admit({ budgetInr: 1 }, ONE_RUPEE, offline)]);
+    expect(first.status).toBe('fulfilled');
+    expect(next.status).toBe('rejected');
+    if (first.status === 'fulfilled') await offline.release(first.value);
+    await expect(admit({ budgetInr: 1 }, ONE_RUPEE, offline)).resolves.toBeDefined();
+  });
 
   it('keeps answering, still limits, and writes usage straight to Postgres', async () => {
     const offline = service(dead);

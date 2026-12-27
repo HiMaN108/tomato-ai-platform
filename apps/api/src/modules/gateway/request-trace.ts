@@ -1,3 +1,4 @@
+import type { Assignment } from '../experiments/assignment.js';
 import type { Usage } from './chat.types.js';
 import type { Trace, TraceAttempt, TraceOutcome } from '../traces/trace.entity.js';
 import type { CallContext } from './gateway.service.js';
@@ -9,9 +10,14 @@ const CLIENT_LEFT = 499; // the usual code for this in server logs; the client n
 
 /** Collects what happens to one request. It is given no message text at all. */
 export class RequestTrace {
+  assignment?: Assignment;
+  agrees?: boolean;
+  prompt?: { id: string; version: number };
+  cache: 'hit' | 'miss' | 'bypass' = 'bypass';
   private readonly attempts: TraceAttempt[] = [];
   private readonly startedAt: number;
   private readonly createdAt: string;
+  private phase: TraceAttempt['phase'] = 'answer';
   private route: string | null = null;
   private outcome?: Outcome<unknown>;
   private answeredMs = 0;
@@ -20,6 +26,7 @@ export class RequestTrace {
     private readonly context: CallContext,
     private readonly stream: boolean,
   ) {
+    this.assignment = context.shadow;
     this.startedAt = context.startedAt;
     this.createdAt = new Date(performance.timeOrigin + context.startedAt).toISOString();
   }
@@ -28,8 +35,18 @@ export class RequestTrace {
     this.route = route;
   }
 
+  stage(phase: TraceAttempt['phase']): void {
+    this.phase = phase;
+  }
+
+  charged(tokens: number, cost: number): void {
+    const attempt = this.attempts.at(-1);
+    if (attempt?.result === 'ok') Object.assign(attempt, { tokens, cost_inr: cost });
+  }
+
   readonly attempted = ({ target, result, status, startedAt, ms }: Attempt): void => {
     this.attempts.push({
+      phase: this.phase,
       provider: target.provider.name,
       model: target.model,
       result,
@@ -68,16 +85,24 @@ export class RequestTrace {
     const { context, outcome } = this;
     return {
       request_id: context.requestId,
+      prompt_id: this.prompt?.id ?? null,
+      prompt_version: this.prompt?.version ?? null,
+      source: context.source ?? 'api',
+      experiment_id: this.assignment?.experiment.id ?? null,
+      variant: this.assignment?.variant ?? null,
+      parent_request_id: this.assignment?.parentId ?? null,
+      output_agrees: this.agrees ?? null,
       team_id: context.caller.teamId,
       key_id: context.caller.keyId,
       created_at: this.createdAt,
       error_code: null,
       stream: this.stream,
       route: this.route,
-      provider: outcome?.target.provider.name ?? null,
+      provider: this.cache === 'hit' ? 'cache' : outcome?.target.provider.name ?? null,
       model: outcome?.target.model ?? null,
       fallback: outcome?.fallback ?? false,
-      cache_hit: false,
+      cache_hit: this.cache === 'hit',
+      cache_status: this.cache,
       prompt_tokens: 0,
       completion_tokens: 0,
       total_tokens: 0,

@@ -204,7 +204,7 @@ function judge(error: ProviderError, breaker: CircuitBreaker): Verdict {
   return status !== null && status < 500 ? 'next' : 'retry';
 }
 
-function logFailure({ provider, status, reason, code }: ProviderError, { model }: Target): void {
+function logFailure({ provider, status, reason }: ProviderError, { model }: Target): void {
   if (reason === 'client_left') return;
-  console.warn(JSON.stringify({ event: 'provider_failed', provider, model, status, reason, code }));
+  console.warn(JSON.stringify({ event: 'provider_failed', provider, model, status, reason }));
 }

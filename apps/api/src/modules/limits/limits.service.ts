@@ -8,7 +8,7 @@ import type { UsageEntry } from '../usage/usage-entry.entity.js';
 import { USAGE_STREAM } from '../usage/usage.consumer.js';
 import { UsageService } from '../usage/usage.service.js';
 import { budgetSpent, dailyCapReached, rateLimited } from './limit.error.js';
-import { ADMIT, LOAD, SETTLE } from './scripts.js';
+import { ADMIT, LOAD, RELEASE, SETTLE } from './scripts.js';
 
 export const LIMITS_REDIS = Symbol('LIMITS_REDIS');
 export const LIMITS_CONFIG = Symbol('LIMITS_CONFIG');
@@ -39,6 +39,7 @@ const MAX_REMEMBERED = 10_000;
 
 const spendKey = (teamId: string) => `spend:${teamId}:${istPeriod().month}`;
 const heldKey = (teamId: string) => `held:${teamId}`;
+const globalHolds = (teamId: string) => ['held:all', `held-totals:${teamId}`, 'held-totals:all'] as const;
 const dayKey = () => `spend:all:${istPeriod().day}`;
 const micro = (inr: number | null) => (inr === null ? -1 : Math.round(inr * MICRO));
 
@@ -46,6 +47,7 @@ const micro = (inr: number | null) => (inr === null ? -1 : Math.round(inr * MICR
 export class LimitsService implements OnApplicationShutdown {
   /** Used only while Redis is down. Each copy of the gateway then counts by itself. */
   private readonly localCalls = new Map<string, number[]>();
+  private readonly localHolds = new Map<string, { teamId: string; cost: number; tokens: number; until: number }>();
   /** Teams charged directly in Postgres while Redis was down, so Redis must read their spend again. */
   private readonly stale = new Set<string>();
 
@@ -75,8 +77,10 @@ export class LimitsService implements OnApplicationShutdown {
         await this.load(caller.teamId);
         [result, number] = await this.tryAdmit(ticket, cost, estimate.total_tokens);
       }
+      // A rollover or eviction can race the cold load. Never admit without accounting.
+      if (result === 'cold') throw new Error('Cold counters');
     } catch {
-      return { ...ticket, remaining: await this.admitWithoutRedis(caller) };
+      return { ...ticket, remaining: await this.admitWithoutRedis(caller, requestId, cost, estimate.total_tokens) };
     }
     if (result === 'rpm') throw rateLimited(caller.rpm, number);
     if (result === 'budget_inr') throw budgetSpent('INR');
@@ -90,8 +94,9 @@ export class LimitsService implements OnApplicationShutdown {
   }
 
   /** Replaces the reservation with what the request really used. */
-  async settle({ requestId, caller, reservation }: Ticket, model: Model & { provider: { name: string } }, usage: Usage, estimated: boolean): Promise<void> {
-    const cost = costMicroInr(model, usage, this.config.usdInr);
+  async settle({ requestId, caller, reservation }: Ticket, model: Model & { provider: { name: string } }, usage: Usage, estimated: boolean, totalCostInr?: number): Promise<void> {
+    // A classifier and a repair may have different prices from the model answering the user.
+    const cost = totalCostInr === undefined ? costMicroInr(model, usage, this.config.usdInr) : Math.round(totalCostInr * MICRO);
     const entry: UsageEntry = {
       request_id: requestId,
       team_id: caller.teamId,
@@ -107,25 +112,31 @@ export class LimitsService implements OnApplicationShutdown {
       created_at: new Date().toISOString(),
     };
     try {
-      await this.redis.eval(SETTLE, 4, spendKey(caller.teamId), heldKey(caller.teamId), dayKey(), USAGE_STREAM, reservation, cost, usage.total_tokens, JSON.stringify(entry));
+      await this.redis.eval(
+        SETTLE, 7, spendKey(caller.teamId), heldKey(caller.teamId), dayKey(), USAGE_STREAM,
+        ...globalHolds(caller.teamId), reservation, cost, usage.total_tokens, JSON.stringify(entry),
+      );
     } catch {
-      this.stale.add(caller.teamId);
       // If the script did run and only its reply was lost, the repeated request_id is ignored.
-      await this.usage.record([entry]).catch((error: Error) => {
-        console.error(JSON.stringify({ event: 'usage_lost', entry, message: error.message }));
+      await this.usage.record([entry]).catch(() => {
+        console.error(JSON.stringify({ event: 'usage_lost', requestId }));
       });
+      this.stale.add(caller.teamId);
+    } finally {
+      this.localHolds.delete(requestId);
     }
   }
 
   /** The request failed and cost nothing. */
-  async release({ caller, reservation }: Ticket): Promise<void> {
-    await this.redis.zrem(heldKey(caller.teamId), reservation).catch(() => {}); // expires by itself
+  async release({ caller, reservation, requestId }: Ticket): Promise<void> {
+    this.localHolds.delete(requestId);
+    await this.redis.eval(RELEASE, 4, heldKey(caller.teamId), ...globalHolds(caller.teamId), reservation).catch(() => {}); // expires by itself
   }
 
   private tryAdmit({ requestId, caller }: Omit<Ticket, 'remaining'>, cost: number, tokens: number): Promise<[string, number]> {
     return this.redis.eval(
-      ADMIT, 4,
-      `calls:${caller.keyId}`, spendKey(caller.teamId), heldKey(caller.teamId), dayKey(),
+      ADMIT, 7,
+      `calls:${caller.keyId}`, spendKey(caller.teamId), heldKey(caller.teamId), dayKey(), ...globalHolds(caller.teamId),
       requestId, caller.rpm, micro(caller.budgetInr), caller.budgetTokens ?? -1,
       cost, tokens, micro(this.config.dailyCapInr), RESERVATION_MS,
     ) as Promise<[string, number]>;
@@ -137,7 +148,7 @@ export class LimitsService implements OnApplicationShutdown {
   }
 
   /** Redis is down. Budgets come from Postgres, and requests per minute from memory. */
-  private async admitWithoutRedis({ keyId, teamId, rpm, budgetInr, budgetTokens }: Limited): Promise<number> {
+  private async admitWithoutRedis({ keyId, teamId, rpm, budgetInr, budgetTokens }: Limited, id: string, cost: number, tokens: number): Promise<number> {
     const now = Date.now();
     const calls = (this.localCalls.get(keyId) ?? []).filter((at) => now - at < MINUTE);
     if (calls.length >= rpm) throw rateLimited(rpm, calls[calls.length - rpm] + MINUTE - now);
@@ -145,9 +156,24 @@ export class LimitsService implements OnApplicationShutdown {
     this.localCalls.set(keyId, [...calls, now]);
 
     const [spend, today] = await Promise.all([this.usage.monthOf(teamId), this.usage.todayInr()]);
-    if (today >= this.config.dailyCapInr) throw dailyCapReached();
-    if (budgetInr !== null && spend.spent_inr >= budgetInr) throw budgetSpent('INR');
-    if (budgetTokens !== null && spend.spent_tokens >= budgetTokens) throw budgetSpent('token');
+    let day = micro(today);
+    let teamCost = micro(spend.spent_inr);
+    let teamTokens = spend.spent_tokens;
+    for (const [key, hold] of this.localHolds) {
+      if (hold.until <= now) {
+        this.localHolds.delete(key);
+        continue;
+      }
+      day += hold.cost;
+      if (teamId === hold.teamId) {
+        teamCost += hold.cost;
+        teamTokens += hold.tokens;
+      }
+    }
+    if (day >= micro(this.config.dailyCapInr)) throw dailyCapReached();
+    if (budgetInr !== null && teamCost >= micro(budgetInr)) throw budgetSpent('INR');
+    if (budgetTokens !== null && teamTokens >= budgetTokens) throw budgetSpent('token');
+    this.localHolds.set(id, { teamId, cost, tokens, until: now + RESERVATION_MS });
     return rpm - calls.length - 1;
   }
 }

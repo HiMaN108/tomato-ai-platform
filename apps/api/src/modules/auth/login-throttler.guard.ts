@@ -1,14 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerGuard, type ThrottlerRequest } from '@nestjs/throttler';
 
-/**
- * Counts attempts per account. Counting by IP address would put everyone in one bucket,
- * because requests arrive through the web server.
- */
+/** A per-account bucket in addition to the per-IP throttle on the login endpoint. */
 @Injectable()
 export class LoginThrottlerGuard extends ThrottlerGuard {
-  protected async getTracker(request: { body?: { email?: unknown } }): Promise<string> {
+  protected override handleRequest(props: ThrottlerRequest): Promise<boolean> {
+    return super.handleRequest({ ...props, limit: 10 });
+  }
+
+  protected override async getTracker(request: { body?: { email?: unknown } }): Promise<string> {
     const email = request.body?.email;
-    return typeof email === 'string' ? email.trim().toLowerCase() : '';
+    return 'account:' + (typeof email === 'string' ? email.trim().toLowerCase() : '');
   }
 }

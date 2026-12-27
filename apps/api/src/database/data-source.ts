@@ -13,9 +13,22 @@ import { TestTeams1766487600000 } from './migrations/1766487600000-test-teams.js
 import { UsageLedger1766491200000 } from './migrations/1766491200000-usage-ledger.js';
 import { Traces1766494800000 } from './migrations/1766494800000-traces.js';
 
+import { SemanticCache1766500000000 } from './migrations/1766500000000-semantic-cache.js';
+
+import { PromptLab1766501000000 } from './migrations/1766501000000-prompt-lab.js';
+
+import { Refunds1766502000000 } from './migrations/1766502000000-refunds.js';
+
+import { EvalCooldown1766503000000 } from './migrations/1766503000000-eval-cooldown.js';
+
+import { TrafficExperiments1766504000000 } from './migrations/1766504000000-traffic-experiments.js';
+
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
   url: env.databaseUrl,
+  poolSize: env.dbConnections,
+  connectTimeoutMS: 3_000,
+  extra: { idleTimeoutMillis: 30_000, application_name: `tomato-${env.role}` },
   entities: [ApiKey, Session, Team, Trace, UsageEntry, User],
   migrations: [
     Initial1766361600000,
@@ -24,6 +37,11 @@ export const dataSourceOptions: DataSourceOptions = {
     TestTeams1766487600000,
     UsageLedger1766491200000,
     Traces1766494800000,
+    SemanticCache1766500000000,
+    PromptLab1766501000000,
+    Refunds1766502000000,
+    EvalCooldown1766503000000,
+    TrafficExperiments1766504000000,
   ],
   // The schema changes only through migrations.
   synchronize: false,

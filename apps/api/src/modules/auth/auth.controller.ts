@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { env } from '../../config/env.js';
 import { CurrentUser, Public, type SessionUser } from './auth.decorators.js';
 import { AuthService } from './auth.service.js';
@@ -12,7 +13,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
-  @UseGuards(LoginThrottlerGuard)
+  @UseGuards(ThrottlerGuard, LoginThrottlerGuard)
   @Post('login')
   @HttpCode(200)
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) reply: FastifyReply) {

@@ -27,20 +27,22 @@ export class GatewayController {
     const chaos = parseChaos(sent['x-tomato-chaos'], this.router.providers);
     const requestId = randomUUID();
     const id = `chatcmpl-${requestId}`;
+    reply.header('x-tomato-request-id', requestId);
 
     // When the client leaves, stop the provider too, so we do not pay for an answer nobody reads.
     const client = new AbortController();
     reply.raw.once('close', () => client.abort());
 
     const context = { requestId, startedAt: performance.now() - reply.elapsedTime, caller, chaos, client: client.signal };
-    const headers = ({ target, fallback, providerMs, route, remaining }: Answer<unknown>) => ({
+    const headers = ({ target, fallback, providerMs, route, remaining, cache }: Answer<unknown>) => ({
       'x-tomato-request-id': requestId,
       'x-tomato-route': route,
-      'x-tomato-provider': target.provider.name,
+      'x-tomato-provider': cache === 'hit' ? 'cache' : target.provider.name,
+      'x-tomato-cache': cache,
       'x-tomato-fallback': String(fallback),
       'x-ratelimit-limit-requests': String(caller.rpm),
       'x-ratelimit-remaining-requests': String(remaining),
-      'x-tomato-overhead-ms': (reply.elapsedTime - providerMs).toFixed(1),
+      'x-tomato-overhead-ms': Math.max(0, reply.elapsedTime - providerMs).toFixed(1),
     });
 
     if (request.stream) {

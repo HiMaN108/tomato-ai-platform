@@ -17,7 +17,7 @@ export class TraceConsumer extends StreamConsumer<Trace> {
   override onApplicationBootstrap(): void {
     super.onApplicationBootstrap();
     this.cleaner = setInterval(() => {
-      this.traces.deleteOld().catch((error: Error) => console.error(JSON.stringify({ event: 'trace_cleanup_failed', message: error.message })));
+      this.traces.deleteOld().catch(() => console.error(JSON.stringify({ event: 'trace_cleanup_failed' })));
     }, CLEAN_EVERY_MS);
   }
 
