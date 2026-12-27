@@ -24,7 +24,8 @@ export const dataSourceOptions: DataSourceOptions = {
   url: env.databaseUrl,
   poolSize: env.dbConnections,
   connectTimeoutMS: 3_000,
-  extra: { idleTimeoutMillis: 30_000, application_name: `tomato-${env.role}` },
+  // Connections stay open when idle, so the first requests after a quiet spell do not wait for new ones.
+  extra: { min: env.dbConnections, idleTimeoutMillis: 30_000, application_name: `tomato-${env.role}` },
   entities: [ApiKey, Session, Team, Trace, UsageEntry, User],
   migrations: [
     Initial1766361600000,

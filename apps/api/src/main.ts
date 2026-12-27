@@ -3,6 +3,7 @@ import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
+import { DataSource } from 'typeorm';
 import { parseBody } from './common/json.js';
 import { env } from './config/env.js';
 
@@ -36,4 +37,7 @@ app.getHttpAdapter().getInstance().addHook('onRequest', async (request, reply) =
 app.setGlobalPrefix('api', { exclude: ['v1/chat/completions', 'v1/models'] });
 app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 app.enableShutdownHooks();
+// Open every database connection before taking traffic, or the first burst after a deploy pays for it.
+const db = app.get(DataSource);
+await Promise.all(Array.from({ length: env.dbConnections }, () => db.query('SELECT pg_sleep(0.05)')));
 await app.listen(env.port, process.env.HOST ?? '0.0.0.0');

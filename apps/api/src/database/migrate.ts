@@ -10,9 +10,15 @@ try {
   const executor = new MigrationExecutor(db, runner);
   executor.transaction = 'each';
   const applied = await executor.executePendingMigrations();
-  if (process.env.PROVISION_RUNTIME_GRANTS === 'true') {
-    // The Compose database creates this role at initialization. Only this startup job owns DDL.
+  const password = process.env.RUNTIME_DB_PASSWORD;
+  if (password !== undefined) {
+    // The API and worker cannot change the schema: only this startup job connects as the owner.
+    // It runs on every start, so a half-finished install repairs itself and the password can be rotated.
+    if (!/^[\w-]{32,}$/.test(password)) throw new Error('TOMATO_DB_PASSWORD must be 32 or more URL-safe characters');
+    const [role] = await runner.query("SELECT 1 FROM pg_roles WHERE rolname='tomato_runtime'") as unknown[];
+    await runner.query(`${role ? 'ALTER' : 'CREATE'} ROLE tomato_runtime LOGIN PASSWORD '${password}'`);
     await runner.query(`
+      REVOKE CREATE ON SCHEMA public FROM PUBLIC;
       GRANT USAGE ON SCHEMA public, refund_demo TO tomato_runtime;
       GRANT SELECT,INSERT,UPDATE ON public.teams,public.api_keys,public.prompts,
         public.eval_runs,public.eval_results,public.traffic_experiments TO tomato_runtime;
