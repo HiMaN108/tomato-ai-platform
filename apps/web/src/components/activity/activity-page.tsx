@@ -18,12 +18,12 @@ const shows = { all: "All requests", problems: "Problems only" };
 
 function Choices({ name, options, filters, home }: { name: keyof Filters; options: Record<string, string>; filters: Filters; home: string }) {
   return (
-    <div className="flex rounded-md border border-line bg-card p-0.5 text-sm">
+    <div className="flex max-w-full flex-wrap rounded-md border border-line bg-card p-0.5 text-sm">
       {Object.entries(options).map(([value, text]) => (
         <Link
           key={value} scroll={false} href={`${home}/activity?${new URLSearchParams({ ...filters, [name]: value })}`}
           aria-current={filters[name] === value ? "true" : undefined}
-          className={`rounded px-3 py-1 transition ${filters[name] === value ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+          className={`rounded px-2 py-1.5 transition sm:px-3 ${filters[name] === value ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
         >
           {text}
         </Link>
@@ -39,7 +39,7 @@ export async function ActivityPage({ role, searchParams }: { role: "admin" | "me
   const home = isAdmin ? "/admin" : "/team";
   const params = await searchParams;
   const filters: Filters = {
-    range: String(params.range) in ranges ? String(params.range) : "24h",
+    range: Object.hasOwn(ranges, String(params.range)) ? String(params.range) : "24h",
     show: params.show === "problems" ? "problems" : "all",
     tests: params.tests === "show" ? "show" : "hide",
   };
@@ -57,8 +57,9 @@ export async function ActivityPage({ role, searchParams }: { role: "admin" | "me
     { label: "Slow time (p95)", value: duration(totals.p95_ms), note: "95 of 100 are faster", topic: "slowest" },
     { label: "Error rate", value: finished ? `${((totals.failed / finished) * 100).toFixed(1)}%` : "–", note: `${count(totals.failed)} failed`, topic: "errorRate" },
     { label: "Spend", value: spent(totals.cost_inr), note: "All AI companies", topic: "spend" },
+    { label: "Cache hit rate", value: totals.cache_hit_rate === null ? "–" : `${(100 * totals.cache_hit_rate).toFixed(1)}%`, note: `${count(totals.cache_hits)} of ${count(totals.cache_lookups)} lookups`, topic: "cache" },
     { label: "Rescued", value: count(totals.fallbacks), note: "Another AI answered", topic: "rescued" },
-    { label: "Our own delay (p95)", value: duration(totals.overhead_p95_ms), note: "Goal: under 50 ms", topic: "overhead" },
+    { label: "Overhead (p95)", value: duration(totals.overhead_p95_ms), note: "Goal: under 50 ms", topic: "overhead" },
   ];
 
   return (
@@ -68,10 +69,10 @@ export async function ActivityPage({ role, searchParams }: { role: "admin" | "me
         <Choices name="range" options={ranges} filters={filters} home={home} />
         {isAdmin && <Choices name="tests" options={{ hide: "Real teams", show: "With test teams" }} filters={filters} home={home} />}
       </div>
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-3">
         {tiles.map(({ label, value, note, topic }) => (
           <div key={label} className="card">
-            <dt className="text-sm text-muted">{label}<HelpTip topic={topic} label={label} /></dt>
+            <dt className="flex items-center justify-between gap-1 text-sm text-muted">{label}<HelpTip topic={topic} label={label} /></dt>
             <dd className="mt-1 text-2xl font-semibold">{value}</dd>
             <dd className="text-xs text-muted">{note}</dd>
           </div>
@@ -94,21 +95,21 @@ export async function ActivityPage({ role, searchParams }: { role: "admin" | "me
           <h2 className="font-semibold">Requests<HelpTip topic="trace" label="Requests" /></h2>
           <Choices name="show" options={shows} filters={filters} home={home} />
         </div>
-        <table className="table">
+        <table className="table stacked">
           <thead>
             <tr><th>Time</th>{isAdmin && <th>Team</th>}<th>Result</th><th>Answered by</th><th>AI choice</th><th>Took</th><th>Tokens</th><th>Cost</th></tr>
           </thead>
           <tbody>
             {traces.map((trace) => (
               <tr key={trace.request_id}>
-                <td className="whitespace-nowrap"><Link href={`${home}/activity/${trace.request_id}`} className="text-brand underline">{dateTime(trace.created_at)}</Link></td>
-                {isAdmin && <td>{trace.team ?? "Deleted team"}</td>}
-                <td><Outcome trace={trace} /></td>
-                <td>{trace.model ?? "–"}</td>
-                <td>{routeName(trace.route)}</td>
-                <td className="whitespace-nowrap tabular-nums">{duration(trace.latency_ms)}</td>
-                <td className="tabular-nums">{count(trace.total_tokens)}</td>
-                <td className="tabular-nums">{spent(trace.cost_inr)}</td>
+                <td data-label="Time" className="whitespace-nowrap"><Link href={`${home}/activity/${trace.request_id}`} className="text-brand underline">{dateTime(trace.created_at)}</Link></td>
+                {isAdmin && <td data-label="Team">{trace.team ?? "Deleted team"}</td>}
+                <td data-label="Result"><Outcome trace={trace} /></td>
+                <td data-label="Answered by"><span>{trace.cache_hit ? "Cache" : trace.model ?? "–"}<span className="block text-xs capitalize text-muted">{trace.source}</span></span></td>
+                <td data-label="AI choice">{routeName(trace.route)}</td>
+                <td data-label="Took" className="whitespace-nowrap tabular-nums">{duration(trace.latency_ms)}</td>
+                <td data-label="Tokens" className="tabular-nums">{count(trace.total_tokens)}</td>
+                <td data-label="Cost" className="tabular-nums">{spent(trace.cost_inr)}</td>
               </tr>
             ))}
           </tbody>

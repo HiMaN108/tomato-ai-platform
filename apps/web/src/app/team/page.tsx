@@ -29,6 +29,10 @@ export default async function TeamPage() {
           </div>
         ))}
       </dl>
+      <section className="card grid gap-5 text-sm sm:grid-cols-2">
+        <div><h2 className="font-medium">Semantic cache</h2><p className="hint mt-1">{team.cache_enabled ? `Minimum similarity ${team.cache_threshold} · Lifetime ${count(team.cache_ttl_seconds)} seconds` : "Disabled"}</p></div>
+        <div><h2 className="font-medium">Blocked topics</h2><p className="hint mt-1">{team.blocked_topics.join(", ") || "None"}</p></div>
+      </section>
       <ApiKeys keys={keys} />
     </Shell>
   );

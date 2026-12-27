@@ -1,25 +1,33 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const RAW = "My number is 9876543210. My order came cold, I want a refund.";
 const SAFE = "My number is [PHONE_1]. My order came cold, I want a refund.";
 
 // Set built to true only when the step works in the gateway.
 const steps = [
-  { name: "Check key", shows: RAW, what: "The gateway checks which team is calling.", why: "Unknown callers are turned away before they cost anything.", built: true },
-  { name: "Check limits", shows: RAW, what: "It checks the team's request limit and budget.", why: "No team can cause a surprise bill.", built: true },
-  { name: "Hide private data", shows: SAFE, what: "The phone number is replaced with a placeholder.", why: "Customer details never reach an AI company or our logs.", built: false },
-  { name: "Pick an AI", shows: SAFE, what: "It picks the cheapest, fastest or best AI. If one is down, it tries the next.", why: "One company's outage no longer stops customer support.", built: true },
-  { name: "Reply and record", shows: "Sorry your order came cold! I have started your refund.", what: "The answer goes back, and its cost and time are recorded.", why: "Every rupee and every delay can be traced.", built: true },
+  { name: "Key", shows: RAW, what: "The gateway checks which team is calling.", why: "Unknown callers are turned away before they cost anything.", built: true },
+  { name: "Limits", shows: RAW, what: "It checks the team's request limit and budget.", why: "No team can cause a surprise bill.", built: true },
+  { name: "Privacy", shows: SAFE, what: "The phone number is replaced with a placeholder.", why: "The AI sees a placeholder and request traces omit the message.", built: true },
+  { name: "Routing", shows: SAFE, what: "It picks the cheapest, fastest or best AI. If one is down, it tries the next.", why: "One company's outage no longer stops customer support.", built: true },
+  { name: "Trace", shows: "Sorry your order came cold! I’ll check whether the order qualifies for a refund.", what: "The answer goes back, and its cost and time are recorded.", why: "Every rupee and every delay can be traced.", built: true },
 ];
 const STEP_MS = 4000;
+const motionPreference = () => window.matchMedia("(prefers-reduced-motion: reduce)");
+function subscribe(update: () => void) {
+  const pref = motionPreference();
+  pref.addEventListener("change", update);
+  return () => pref.removeEventListener("change", update);
+}
 
 export function RequestJourney() {
   const [active, setActive] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const reduced = useSyncExternalStore(subscribe, () => motionPreference().matches, () => true);
+  const [manual, setPlaying] = useState<boolean | null>(null);
+  const playing = manual ?? !reduced;
 
   useEffect(() => {
-    if (!playing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!playing) return;
     const timer = setInterval(() => setActive((i) => (i + 1) % steps.length), STEP_MS);
     return () => clearInterval(timer);
   }, [playing]);
@@ -28,8 +36,8 @@ export function RequestJourney() {
   return (
     <section aria-label="How a request travels" className="rise space-y-6">
       <div>
-        <h2 className="text-3xl font-semibold tracking-tight">One safe gate for all of Tomato&rsquo;s AI</h2>
-        <p className="mt-2 text-muted">Follow one customer message through the gateway. Pick any step.</p>
+        <h2 className="text-3xl font-semibold tracking-tight">How Tomato handles an AI request</h2>
+        <p className="mt-2 text-muted">Select a step to follow a sample support message through the gateway.</p>
       </div>
 
       <div className="relative">
@@ -58,7 +66,7 @@ export function RequestJourney() {
         </ol>
       </div>
 
-      <div key={active} className="card rise min-h-52 space-y-3">
+      <div key={active} className="card rise min-h-44 space-y-3">
         <p className="rounded-md bg-page px-3 py-2 font-mono text-sm">{step.shows}</p>
         <p className="text-sm"><strong className="text-brand">What:</strong> {step.what}</p>
         <p className="text-sm"><strong className="text-brand">Why:</strong> {step.why}</p>

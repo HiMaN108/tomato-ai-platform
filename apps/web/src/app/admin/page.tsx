@@ -21,7 +21,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const teams = allTeams.filter((team) => showTests || !team.is_test);
   const testCount = allTeams.filter((team) => team.is_test).length;
   return (
-    <Shell user={user} title="Admin">
+    <Shell user={user} title="Platform overview">
       <AutoRefresh seconds={10} />
       <Providers providers={providers} />
       <section className="card overflow-x-auto">
@@ -33,7 +33,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </Link>
           )}
         </div>
-        <table className="table">
+        <p className="hint mb-3">Choose Manage to open a team’s policies, keys, prompts, evaluations and refund agent.</p>
+        <table className="table stacked">
           <thead>
             <tr>
               <th>Team</th>
@@ -48,13 +49,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <tbody>
             {teams.map((team) => (
               <tr key={team.id}>
-                <td className="font-medium">{team.name}</td>
-                <td><PolicySelect team={team} /></td>
-                <td>{count(team.rpm)}</td>
-                <td><Meter used={team.spent_inr} limit={team.budget_inr} usedText={spent(team.spent_inr)} limitText={inr(team.budget_inr)} /></td>
-                <td><Meter used={team.spent_tokens} limit={team.budget_tokens} usedText={count(team.spent_tokens)} limitText={count(team.budget_tokens)} /></td>
-                <td>{day(team.created_at)}</td>
-                <td><EditLimits team={team} /></td>
+                <td data-label="Team" className="font-medium"><Link className="text-brand hover:underline" href={`/workspace/${team.id}/settings`}>{team.name}</Link></td>
+                <td data-label="AI choice"><PolicySelect team={team} /></td>
+                <td data-label="Requests / min">{count(team.rpm)}</td>
+                <td data-label="INR budget"><Meter used={team.spent_inr} limit={team.budget_inr} usedText={spent(team.spent_inr)} limitText={inr(team.budget_inr)} /></td>
+                <td data-label="Token budget"><Meter used={team.spent_tokens} limit={team.budget_tokens} usedText={count(team.spent_tokens)} limitText={count(team.budget_tokens)} /></td>
+                <td data-label="Created">{day(team.created_at)}</td>
+                <td data-label=""><div className="flex items-center gap-2"><EditLimits team={team} /><Link className="btn-quiet" aria-label={`Manage ${team.name}`} href={`/workspace/${team.id}/settings`}>Manage</Link></div></td>
               </tr>
             ))}
           </tbody>

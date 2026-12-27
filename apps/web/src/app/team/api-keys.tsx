@@ -9,7 +9,7 @@ import { day } from "@/lib/format";
 import type { ApiKey } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 
-export function ApiKeys({ keys }: { keys: ApiKey[] }) {
+export function ApiKeys({ keys, endpoint = "/team/keys" }: { keys: ApiKey[]; endpoint?: string }) {
   const router = useRouter();
   const { busy, error, run } = useAction();
   const [newKey, setNewKey] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function ApiKeys({ keys }: { keys: ApiKey[] }) {
     const form = event.currentTarget;
     const name = new FormData(form).get("name");
     void run(async () => {
-      const { api_key } = await send<{ api_key: string }>("POST", "/team/keys", { name });
+      const { api_key } = await send<{ api_key: string }>("POST", endpoint, { name });
       form.reset();
       setNewKey(api_key);
       router.refresh();
@@ -29,7 +29,7 @@ export function ApiKeys({ keys }: { keys: ApiKey[] }) {
 
   const revoke = (id: string) =>
     run(async () => {
-      await send("DELETE", `/team/keys/${id}`);
+      await send("DELETE", `${endpoint}/${id}`);
       setConfirming(null);
       router.refresh();
     });
@@ -53,16 +53,16 @@ export function ApiKeys({ keys }: { keys: ApiKey[] }) {
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="table">
+        <table className="table stacked">
           <thead><tr><th>Name</th><th>Key<HelpTip topic="keyPrefix" label="Key" /></th><th>Created</th><th>Status<HelpTip topic="keyStatus" label="Status" /></th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {keys.map((key) => (
               <tr key={key.id}>
-                <td className="font-medium">{key.name}</td>
-                <td className="font-mono">{key.prefix}…</td>
-                <td>{day(key.created_at)}</td>
-                <td>{key.revoked_at ? "Revoked" : "Active"}</td>
-                <td className="space-x-2 text-right">
+                <td data-label="Name" className="font-medium">{key.name}</td>
+                <td data-label="Key" className="font-mono">{key.prefix}…</td>
+                <td data-label="Created">{day(key.created_at)}</td>
+                <td data-label="Status">{key.revoked_at ? "Revoked" : "Active"}</td>
+                <td data-label="" className="space-x-2 text-right">
                   {!key.revoked_at && confirming !== key.id && (
                     <button className="btn-quiet" onClick={() => setConfirming(key.id)}>Revoke</button>
                   )}

@@ -18,6 +18,10 @@ export type Team = {
   budget_tokens: number | null;
   routing_policy: Policy;
   is_test: boolean;
+  blocked_topics: string[];
+  cache_enabled: boolean;
+  cache_ttl_seconds: number;
+  cache_threshold: number;
   created_at: string;
   /** This month. */
   spent_inr: number;
@@ -33,6 +37,9 @@ export type Activity = {
     failed: number;
     limited: number;
     fallbacks: number;
+    cache_hits: number;
+    cache_lookups: number;
+    cache_hit_rate: number | null;
     p50_ms: number | null;
     p95_ms: number | null;
     overhead_p95_ms: number | null;
@@ -55,15 +62,22 @@ export type TraceRow = {
   stream: boolean;
   fallback: boolean;
   cache_hit: boolean;
+  cache_status: string;
+  source: string;
+  prompt_version: number | null;
   total_tokens: number;
   cost_inr: number;
   latency_ms: number;
 };
 
 export type Trace = TraceRow & {
+  variant: string | null;
+  parent_request_id: string | null;
+  output_agrees: boolean | null;
+  team_id: string;
   prompt_tokens: number;
   completion_tokens: number;
   first_token_ms: number | null;
   overhead_ms: number | null;
-  attempts: { provider: string; model: string; result: string; status: number | null; start_ms: number; duration_ms: number }[];
+  attempts: { phase?: string; cost_inr?: number; tokens?: number; provider: string; model: string; result: string; status: number | null; start_ms: number; duration_ms: number }[];
 };

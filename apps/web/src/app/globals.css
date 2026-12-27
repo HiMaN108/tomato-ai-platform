@@ -24,7 +24,7 @@
 
 @layer components {
   .card {
-    @apply rounded-lg border border-line bg-card p-5 transition-shadow duration-300 hover:shadow-md;
+    @apply min-w-0 rounded-xl border border-line bg-card p-5 shadow-xs;
   }
   .input {
     @apply w-full rounded-md border border-line bg-card px-3 py-2 text-sm transition hover:border-muted focus:outline-2 focus:outline-brand;
@@ -91,4 +91,48 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+@layer base {
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand); width: 1rem; height: 1rem; }
+  textarea { resize: vertical; }
+  label, p, dd, td, h1, h2, h3 { overflow-wrap: anywhere; }
+  button { touch-action: manipulation; }
+}
+@layer components {
+  .section-title { @apply flex items-center gap-2 text-base font-semibold tracking-tight; }
+  .section-title svg { @apply shrink-0 text-brand; }
+  .label { @apply text-sm font-medium; }
+  .label > .input { @apply mt-1.5 block font-normal; }
+  .btn, .btn-quiet { @apply inline-flex min-h-9 items-center justify-center gap-2 font-medium disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-quiet { @apply bg-white; }
+  .badge { @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-page px-2 py-1 text-xs font-medium text-muted; }
+  .success { @apply text-sm font-medium text-emerald-800; }
+  .hint { @apply text-sm leading-relaxed text-muted; }
+  .link { @apply text-sm font-medium text-brand underline-offset-4 hover:underline; }
+  .aside { @apply rounded-lg border border-line bg-page p-4 text-sm; }
+  .input { @apply min-w-0; }
+  .table th { @apply whitespace-nowrap text-xs; }
+  .table td { @apply [overflow-wrap:normal]; }
+}
+
+/* The same table rows become labeled records on small screens. Actions remain visible. */
+@media (max-width: 850px) {
+  .table.stacked, .stacked tbody { display: block; }
+  .stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stacked tbody tr { display: block; border-top: 1px solid var(--color-line); padding: 12px 0; }
+  .stacked tbody td {
+    display: grid; grid-template-columns: minmax(6rem, 36%) minmax(0, 1fr);
+    align-items: center; gap: 8px; border: 0; padding: 5px 0; white-space: normal; overflow-wrap: anywhere;
+  }
+  .stacked td::before { content: attr(data-label); color: var(--color-muted); font-size: 0.8rem; }
+  .stacked td > :nth-child(n+2) { grid-column: 2; }
+  .stacked tbody td[data-label=""] { display: flex; flex-wrap: wrap; justify-content: flex-end; padding-top: 10px; }
+  .stacked td[data-label=""]::before { display: none; }
+}
+@media (max-width: 480px) {
+  .card { padding: 1rem; }
+  .input { font-size: 1rem; }
+  .btn, .btn-quiet { min-height: 42px; }
 }

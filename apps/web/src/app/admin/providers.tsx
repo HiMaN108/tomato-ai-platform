@@ -12,7 +12,7 @@ export function Providers({ providers }: { providers: ProviderHealth[] }) {
   return (
     <section className="card overflow-x-auto">
       <h2 className="mb-3 font-semibold">AI models<HelpTip topic="providers" label="AI models" /></h2>
-      <table className="table">
+      <table className="table stacked">
         <thead>
           <tr>
             <th>Model</th>
@@ -25,11 +25,11 @@ export function Providers({ providers }: { providers: ProviderHealth[] }) {
         <tbody>
           {providers.map(({ model, provider, state, first_token_ms, usd_per_million: price }) => (
             <tr key={model}>
-              <td className="font-medium">{model}</td>
-              <td className="capitalize">{provider}</td>
-              <td><span className={`mr-2 inline-block size-2 rounded-full ${states[state].dot}`} />{states[state].name}</td>
-              <td>{(first_token_ms / 1000).toFixed(1)} s</td>
-              <td>${price.input.toFixed(2)} / ${price.output.toFixed(2)}</td>
+              <td data-label="Model" className="font-medium">{model}</td>
+              <td data-label="Provider" className="capitalize">{provider}</td>
+              <td data-label="State"><span><span className={`mr-2 inline-block size-2 rounded-full ${states[state].dot}`} />{states[state].name}</span></td>
+              <td data-label="First word">{(first_token_ms / 1000).toFixed(1)} s</td>
+              <td data-label="Price in / out">${price.input.toFixed(2)} / ${price.output.toFixed(2)}</td>
             </tr>
           ))}
         </tbody>

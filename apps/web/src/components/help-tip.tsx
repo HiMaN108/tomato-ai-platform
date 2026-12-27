@@ -19,7 +19,7 @@ export function HelpTip({ topic, label }: { topic: HelpTopic; label: string }) {
             event.preventDefault();
             setOpen(true);
           }}
-          className="ml-1.5 inline-grid size-4.5 place-items-center rounded-full border border-line bg-card align-middle text-[11px] font-semibold text-muted transition hover:scale-110 hover:border-brand hover:text-brand"
+          className="ml-1.5 inline-grid size-4.5 shrink-0 place-items-center rounded-full border border-line bg-card align-middle text-[11px] font-semibold text-muted transition hover:scale-110 hover:border-brand hover:text-brand"
         >
           ?
         </Tooltip.Trigger>

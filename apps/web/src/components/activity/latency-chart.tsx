@@ -95,7 +95,7 @@ export function LatencyChart({ points, showDates }: { points: Point[]; showDates
         {shown && (
           <div
             role="status" className="pointer-events-none absolute top-2 z-10 w-44 rounded-lg border border-line bg-card p-3 text-sm shadow-lg"
-            style={{ left: x(active!) + 12 + 176 > width ? x(active!) - 12 - 176 : x(active!) + 12 }}
+            style={{ left: Math.max(0, Math.min(width - 176, x(active!) + 188 > width ? x(active!) - 188 : x(active!) + 12)) }}
           >
             <p className="mb-1 text-xs text-muted">{label(shown)}</p>
             {series.map(({ key, color }) => (
@@ -108,11 +108,11 @@ export function LatencyChart({ points, showDates }: { points: Point[]; showDates
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer text-muted">Show as a table</summary>
         <div className="mt-2 max-h-72 overflow-auto">
-          <table className="table tabular-nums">
+          <table className="table stacked tabular-nums">
             <thead><tr><th>From</th><th>Typical (p50)</th><th>Slowest (p95)</th><th>Requests</th><th>Failed</th></tr></thead>
             <tbody>
               {points.filter((p) => p.requests > 0).map((p) => (
-                <tr key={p.at}><td>{label(p)}</td><td>{duration(p.p50_ms)}</td><td>{duration(p.p95_ms)}</td><td>{count(p.requests)}</td><td>{count(p.failed)}</td></tr>
+                <tr key={p.at}><td data-label="From">{label(p)}</td><td data-label="Typical">{duration(p.p50_ms)}</td><td data-label="Slowest">{duration(p.p95_ms)}</td><td data-label="Requests">{count(p.requests)}</td><td data-label="Failed">{count(p.failed)}</td></tr>
               ))}
             </tbody>
           </table>

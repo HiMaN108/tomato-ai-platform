@@ -24,6 +24,9 @@ export const help = {
   overhead: { what: "Time our own platform adds, without the AI's time (p95).", why: "A gateway should be almost invisible. Our goal is under 50 ms." },
   rescued: { what: "Requests where the first AI failed and another one answered.", why: "Without this platform, each of these would have been an error." },
   trace: { what: "A record of what happened to each request: which AI, how long, and what it cost. It never contains the messages.", why: "When someone reports a problem, you can see the cause in seconds." },
+  cache: { what: "The share of eligible requests answered from this team's cache.", why: "A hit can avoid a provider call. Requests that skip the cache are excluded." },
+  threshold: { what: "The minimum cosine similarity between two questions, from 0.8 to 1.", why: "A higher value is stricter. The gateway checks key words and numbers separately." },
+  ttl: { what: "How many seconds an answer can remain available for reuse.", why: "Shorter lifetimes reduce the chance of reusing outdated answers." },
   attempts: { what: "Every AI the gateway tried, in order. Each bar shows when it started and how long it took.", why: "It shows exactly where the time went, and why another AI was used." },
 } as const;
 
