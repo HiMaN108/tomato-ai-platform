@@ -1,0 +1,26 @@
+{
+  admin off
+  servers {
+    timeouts {
+      read_header 10s
+      read_body 30s
+      idle 2m
+    }
+  }
+}
+
+{$SITE_ADDRESS} {
+  header {
+    -Server
+    X-Content-Type-Options nosniff
+    Referrer-Policy same-origin
+    X-Frame-Options DENY
+  }
+  @backend path /api/* /v1/*
+  handle @backend {
+    reverse_proxy api:8080
+  }
+  handle {
+    reverse_proxy web:3000
+  }
+}
