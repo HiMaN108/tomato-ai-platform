@@ -40,6 +40,9 @@ function reply({ messages, response_format, tools = [], model, tool_choice }) {
   return text(String(question || 'Hello').slice(0, 300));
 }
 
+// A phrase like "busy once abc" makes that phrase's first request hit a provider rate limit.
+const refused = new Set();
+
 const server = createServer(async (req, res) => {
   try {
     if (req.method !== 'POST' || !['Bearer local-groq', 'Bearer local-gemini'].includes(req.headers.authorization)) return res.writeHead(401).end();
@@ -50,6 +53,11 @@ const server = createServer(async (req, res) => {
     if (/9876543210|९८७६५४३२१०|asha.test@example.com|ABCDE1234F|1234 5678 9012|98765 43210/.test(data)) {
       console.error('Unredacted fixture reached a provider');
       return res.writeHead(400).end();
+    }
+    const busy = data.match(/busy once \w+/)?.[0];
+    if (busy && !refused.has(busy)) {
+      refused.add(busy);
+      return res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '2' }).end('{"error":{"message":"Slow down"}}');
     }
     const message = reply(request);
     const finish_reason = message.tool_calls ? 'tool_calls' : 'stop';

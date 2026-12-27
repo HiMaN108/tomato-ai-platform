@@ -3,7 +3,7 @@ import { DataSource } from 'typeorm';
 import { ApiKeysService } from '../api-keys/api-keys.service.js';
 import { GatewayService } from '../gateway/gateway.service.js';
 import { toOpenAiError } from '../gateway/openai-error.js';
-import { LimitError } from '../limits/limit.error.js';
+import { waitFor, type Wait } from './eval-wait.js';
 import { Redactor } from '../guardrails/redact.js';
 import type { Variables } from '../prompts/template.js';
 
@@ -59,18 +59,18 @@ export class EvalWorker implements OnApplicationBootstrap, BeforeApplicationShut
     }
   }
 
-  private async defer(job: Job, seconds: number): Promise<void> {
+  private async defer(job: Job, { seconds, giveUpHours, code }: Wait): Promise<void> {
     await this.db.transaction(async (tx) => {
       // Serialize with cancel. A new trace ID keeps the earlier refusal visible.
       const [run] = await tx.query<{ cancelled_at: Date | null; expired: boolean }[]>(
-        `SELECT cancelled_at, created_at < now() - interval '24 hours' AS expired
-         FROM eval_runs WHERE id=$1 FOR UPDATE`, [job.run_id],
+        `SELECT cancelled_at, created_at < now() - make_interval(hours=>$2) AS expired
+         FROM eval_runs WHERE id=$1 FOR UPDATE`, [job.run_id, giveUpHours],
       );
       if (!run) return;
       if (run.cancelled_at || run.expired) {
         await tx.query(
           `UPDATE eval_results SET state=$2, error_code=$3, finished_at=now() WHERE request_id=$1 AND state='running'`,
-          [job.request_id, run.cancelled_at ? 'cancelled' : 'failed', run.cancelled_at ? null : 'rate_limit_exceeded'],
+          [job.request_id, run.cancelled_at ? 'cancelled' : 'failed', run.cancelled_at ? null : code],
         );
         return;
       }
@@ -98,9 +98,9 @@ export class EvalWorker implements OnApplicationBootstrap, BeforeApplicationShut
         client: AbortSignal.any([this.stop.signal, AbortSignal.timeout(90_000)]),
       });
     } catch (error) {
-      // Only retry a refusal at admission. A provider may have charged for any later failure.
-      if (error instanceof LimitError && error.code === 'rate_limit_exceeded') {
-        await this.defer(job, Number(error.headers['retry-after']));
+      const wait = waitFor(error);
+      if (wait) {
+        await this.defer(job, wait);
         return;
       }
       const code = toOpenAiError(error).code;

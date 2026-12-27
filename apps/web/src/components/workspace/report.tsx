@@ -21,7 +21,7 @@ export function ComparisonReport({ report, current, base, activity }: Workspace 
       </div>
       <ErrorText>{error}</ErrorText>
       <p className="hint">Accuracy uses exact answers after normalizing case and spaces. Failures count as incorrect. Time is the mean of successful responses. Costs include every billed attempt.</p>
-      {current.pending > 0 && current.resume_at && <p className="aside" role="status">Waiting for the team’s rate limit to reset. Requests resume automatically around {dateTime(current.resume_at)}.</p>}
+      {current.pending > 0 && current.resume_at && <p className="aside" role="status">Waiting for a rate limit to reset. Requests resume automatically around {dateTime(current.resume_at)}.</p>}
       {current.cancelled_at && <p role="status" className="hint">Cancelled. These are partial results.</p>}
       <div className="overflow-x-auto">
         <table className="table stacked tabular-nums">

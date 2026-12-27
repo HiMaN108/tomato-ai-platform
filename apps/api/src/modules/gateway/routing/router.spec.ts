@@ -138,7 +138,7 @@ describe('circuit breaker', () => {
 
   it('fails fast when every model is paused', async () => {
     for (const t of [A1, A2, B]) for (let i = 0; i < 5; i++) router.streamBroke(t);
-    await expect(run()).rejects.toMatchObject({ reason: 'unavailable' });
+    await expect(run()).rejects.toMatchObject({ reason: 'unavailable', retryAfterMs: 15_000 });
     expect(tried).toEqual([]);
   });
 });

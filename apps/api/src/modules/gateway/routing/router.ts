@@ -142,7 +142,9 @@ export class Router {
       }
       waiting = retry;
     }
-    throw lastError ?? new ProviderError('all', { status: null, reason: 'unavailable', message: 'Every model is paused after recent failures' });
+    if (lastError) throw lastError;
+    const retryAfterMs = Math.min(...call.route.candidates.map((target) => this.breakerOf(target).waitMs));
+    throw new ProviderError('all', { status: null, reason: 'unavailable', message: 'Every model is paused after recent failures', retryAfterMs });
   }
 
   private breakerOf(target: Target): CircuitBreaker {

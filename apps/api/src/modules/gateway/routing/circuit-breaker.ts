@@ -23,6 +23,11 @@ export class CircuitBreaker {
     return now < this.coolUntil ? 'cooling_down' : 'closed';
   }
 
+  /** How long until this model may be tried again. */
+  get waitMs(): number {
+    return Math.max(0, this.coolUntil - Date.now(), (this.openUntil ?? 0) - Date.now());
+  }
+
   /** Asks to make a call. After true, always follow with success(), failure(), coolDown() or release(). */
   tryAcquire(): boolean {
     const { state } = this;
