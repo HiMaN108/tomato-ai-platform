@@ -23,17 +23,18 @@ One step at a time. Each is tested and explained before the next starts.
 4. [x] Routing, fallback, breaker, chaos (M2)
 5. [x] Rate limits, budgets, usage ledger (M3)
 6. [x] Trace pipeline and dashboard metrics (M7)
-7. [ ] Guardrails (M5)
-8. [ ] Semantic cache (M4)
-9. [ ] Prompt registry and evals (M6)
-10. [ ] Refund agent (M8)
-11. [ ] Load test, bonus items, documents, submission
+7. [x] Guardrails (M5)
+8. [x] Semantic cache (M4)
+9. [x] Prompt registry and evals (M6)
+10. [x] Refund agent (M8)
+11. [x] Load test, bonus items, documents
+12. [ ] Submission
 
 ## If we fall behind
 
 Cut from the top:
 
-1. A/B routing (already cut)
+1. A/B routing
 2. Shadow traffic, G3
 3. MCP server
 4. Admin UI polish: keep the forms plain

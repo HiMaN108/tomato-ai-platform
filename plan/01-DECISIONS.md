@@ -26,7 +26,7 @@ Free tiers will not survive grading. A test suite could use up a day's quota in 
 
 **Decision:** three providers, all on paid tiers with auto-recharge off. Two satisfies the brief. The third means fallback still has a choice when chaos disables one and another is rate limited.
 
-`gemini-3.8-flash` doubles in price on 1 Jan, during the hosting period, so it is not a default.
+`gemini-3.6-flash` and `gemini-3.8-flash` double in price on 1 Jan, during the hosting period. We use 3.6 for best quality, and the catalogue holds both prices with the date.
 
 **Checked with real calls on 22 Dec:** streaming, usage, tool calls and `json_schema` work on `openai/gpt-oss-20b` and `gemini-3.5-flash-lite`. Groq's free limit is confirmed: 100 requests a day.
 
@@ -54,7 +54,7 @@ Himanshu chose Next.js, NestJS and PostgreSQL on 22 Dec.
 | Limits, queue | Redis: Lua scripts and Streams | Atomic budgets; consumer groups with replay | Kafka: no benefit at this size |
 | Dashboard login | Random session token in an HttpOnly cookie, hash stored in Postgres | Signing out works immediately | JWT: stays valid until it expires |
 | LLM access | Our own thin adapters | The gateway is what is being assessed | LiteLLM or Portkey: would do the assessed work for us |
-| Hosting | Railway, Singapore | Containers, private network, pgvector built in | Render/Fly: not compared in depth. Vercel: a long-lived gateway with in-memory breakers fits containers better. |
+| Hosting | Docker Compose on one server (first choice was Railway, Singapore) | One tested command starts everything, including HTTPS | Render/Fly: not compared in depth. Vercel: a long-lived gateway with in-memory breakers fits containers better. |
 
 The Nest template's `@nestjs/observe` was removed because it reports to an outside service.
 
@@ -69,9 +69,11 @@ Research (vCache, arXiv 2502.03771) finds that similarity scores of correct and 
 A semantic hit therefore needs **all** of these:
 
 1. Same team, model route, system prompt, parameters and prompt version
-2. Similarity at or above the team's threshold (starting at 0.92, then tuned on labelled pairs)
-3. Identical numbers, dates, IDs and negations
+2. Similarity at or above the team's threshold
+3. Identical critical words, including names, numbers and negations, after harmless rewording is removed
 4. No PII found, no tools, single-turn conversation
+
+**Changed on 27 Dec:** the threshold started at 0.92 and matched almost no real paraphrases (1 of 16 new ones). Rule 3 was made stricter about meaning and looser about wording, which allowed 0.85. On 24 paraphrases and 26 traps: 20 hits, none wrong.
 
 Anything else goes to a provider. A missed saving is cheap and a wrong refund answer is not.
 
@@ -82,7 +84,7 @@ Bonus points can offset lost core points, so two cheap ones are planned:
 - **Hindi PII:** normalise Devanagari digits, then add Hindi number words.
 - **MCP server:** read-only, authenticated tools over existing analytics queries.
 
-A/B routing is skipped unless everything else is done.
+A/B routing was added at the end, together with shadow traffic.
 
 ## Sources
 

@@ -28,5 +28,17 @@ Tests live in [`../testing`](../testing/README.md).
 - [x] Routing policies, fallback, retries, circuit breaker and chaos header
 - [x] Rate limits, INR and token budgets, usage ledger, daily spending cap
 - [x] A trace for every request, and an Activity page with p50, p95, error rate and spend by team
+- [x] Guardrails, semantic cache, prompt registry, evaluations and refund agent
+- [x] Shadow traffic, A/B routing, MCP server, Hindi redaction
+- [x] Load test, production containers, deployment guide
 - [ ] First deployment
 - [ ] Provider accounts funded (free limits are too small for grading)
+- [ ] Full test run against the live link
+
+## Submission text
+
+Under 600 characters:
+
+> OpenAI-compatible LLM gateway for 40 product teams: routing, fallback and circuit breaking across Groq, Gemini and OpenAI, with per-team INR and token budgets.
+> It redacts personal data (English and Hindi), blocks topics, checks JSON output and caches by meaning with a guard against wrong matches.
+> Every request has a trace. Teams version, evaluate and promote prompts, and a refund agent runs through it all. NestJS, Next.js, Postgres, Redis.

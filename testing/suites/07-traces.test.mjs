@@ -81,7 +81,7 @@ test('dashboards show metrics, and teams see only their own requests', async () 
     return (path) => http(path, { headers: { cookie } });
   };
   const teamPassword = process.env.TEAM_PASSWORD ?? 'Team@12345';
-  const [admin, member] = await Promise.all([login('admin@tomato.test', process.env.ADMIN_PASSWORD ?? 'Admin@12345'), login('support@tomato.test', teamPassword)]);
+  const [admin, member] = await Promise.all([login(process.env.ADMIN_EMAIL ?? 'admin@tomato.test', process.env.ADMIN_PASSWORD ?? 'Admin@12345'), login('support@tomato.test', teamPassword)]);
 
   const limited = await createTeam({ rpm: 1 });
   const id = idOf(await chat(limited, { messages: user('hi') }));

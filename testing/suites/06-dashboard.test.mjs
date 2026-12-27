@@ -3,7 +3,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { http, unique } from '../lib/client.mjs';
 
-const ADMIN = ['admin@tomato.test', process.env.ADMIN_PASSWORD ?? 'Admin@12345'];
+const ADMIN = [process.env.ADMIN_EMAIL ?? 'admin@tomato.test', process.env.ADMIN_PASSWORD ?? 'Admin@12345'];
 const TEAM_PASSWORD = process.env.TEAM_PASSWORD ?? 'Team@12345';
 
 const login = (email, password) => http('/api/auth/login', { method: 'POST', body: { email, password } });

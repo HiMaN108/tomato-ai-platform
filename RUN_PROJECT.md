@@ -31,7 +31,7 @@ If you changed the seed passwords before setup, use those values. Running setup 
 
 ## First-time setup
 
-Install Node.js 24, npm, PostgreSQL with its command-line tools, and Docker with Compose. Start PostgreSQL and Docker.
+Install Node.js 24, npm, PostgreSQL with its command-line tools and the [pgvector extension](https://github.com/pgvector/pgvector#installation), and Docker with Compose. Start PostgreSQL and Docker.
 
 1. Install dependencies and create the API configuration if it is missing.
 
@@ -48,10 +48,11 @@ Install Node.js 24, npm, PostgreSQL with its command-line tools, and Docker with
    createdb -h localhost tomato_ai
    ```
 
-4. Apply migrations, create demo accounts, and start the app.
+4. Download the cache model, apply migrations, create demo accounts, and start the app.
 
    ```sh
    docker compose up -d redis
+   npm run model:setup
    npm run db:setup
    npm run dev
    ```
@@ -90,6 +91,8 @@ See the [testing guide](testing/README.md) before running the full integration s
 | Symptom | What to check |
 | --- | --- |
 | API cannot connect to PostgreSQL | Run `pg_isready -h localhost -p 5432`. Check the database name and credentials in `apps/api/.env`. |
+| `extension "vector" is not available` | Install pgvector for your PostgreSQL version, then run `npm run db:setup` again. |
+| The cache never matches a rephrased question | Run `npm run model:setup`, then restart the API. |
 | Redis is unavailable | Start Docker Desktop, run `docker compose up -d redis`, then repeat the Redis ping. |
 | Next.js cannot download Geist fonts | Allow access to Google Fonts and retry `npm run build -w web`. |
 | Turbopack reports a port permission error | Stop the servers and use a terminal that permits local worker ports. If the error persists, move the generated cache aside with the commands below. |
@@ -99,6 +102,4 @@ backup_dir=$(mktemp -d) && mv apps/web/.next/cache/turbopack "$backup_dir/"
 npm run build -w web
 ```
 
-## Local verification on 26 December 2026
-
-Lint, all 66 backend tests, the mock-server self-test, and both production builds passed. The API health check and Redis ping succeeded. Admin and Customer Support logins, dashboard pages, Activity pages, role restrictions, and logout were verified. Live model requests were skipped to avoid spending provider credits.
+The latest test results are in the [testing guide](testing/README.md).
