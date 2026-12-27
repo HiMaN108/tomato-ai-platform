@@ -16,7 +16,7 @@ export function SpendBars({ spend }: { spend: Activity["spend"] }) {
               <span className="truncate font-medium">{team}</span>
               <span className="whitespace-nowrap"><strong>{spent(cost_inr)}</strong> <span className="text-muted">for {count(requests)} {requests === 1 ? "request" : "requests"}</span></span>
             </div>
-            <div aria-hidden className="h-2 rounded-r bg-[#257de0] transition-[width] duration-700" style={{ width: `max(2px, ${(cost_inr / most) * 100}%)` }} />
+            <div aria-hidden className="bar-grows h-2 rounded-r bg-[#257de0] transition-[width] duration-700" style={{ width: `max(2px, ${(cost_inr / most) * 100}%)` }} />
           </li>
         ))}
       </ul>

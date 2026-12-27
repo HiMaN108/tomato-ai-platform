@@ -1,5 +1,5 @@
 "use client";
-import { Activity, BookOpenText, FlaskConical, LayoutGrid, MessagesSquare, ReceiptIndianRupee, Settings2 } from "lucide-react";
+import { Activity, BookOpenText, CircleHelp, FlaskConical, LayoutGrid, MessagesSquare, ReceiptIndianRupee, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -16,6 +16,7 @@ export function Nav({ home, teamId }: { home: "/admin" | "/team"; teamId?: strin
       { href: `${workspace}/refunds`, name: "Refund agent", icon: ReceiptIndianRupee },
       ...(home === "/admin" ? [{ href: `${workspace}/settings`, name: "Settings", icon: Settings2 }] : []),
     ] : []),
+    { href: "/guide", name: "Guide", icon: CircleHelp },
   ];
   return (
     <nav aria-label="Main" className="mx-auto flex max-w-6xl flex-wrap gap-x-1 px-3 text-sm sm:gap-x-2 sm:px-5">

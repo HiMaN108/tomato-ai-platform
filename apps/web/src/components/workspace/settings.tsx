@@ -34,15 +34,15 @@ export function Settings({ team }: { team: Team }) {
         <div className="space-y-2">
           <label className="label" htmlFor="topics">Blocked topics</label>
           <textarea className="input" name="topics" id="topics" rows={3} maxLength={1620} defaultValue={team.blocked_topics.join(", ")} placeholder="e.g. politics, gambling" />
-          <p className="hint">Separate up to 20 topics with commas. A policy adds a classifier call when keywords do not match. Personal data is always redacted.</p>
+          <p className="hint">The AI refuses messages about these topics. Separate up to 20 with commas. If a message does not contain the exact words, a quick AI check reads its meaning, which adds a small cost. Personal data is always hidden.</p>
         </div>
         <div className="space-y-3">
-          <label className="label flex items-center gap-2"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Semantic cache</label>
+          <label className="label flex items-center gap-2"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Reuse saved answers (semantic cache)</label>
           <fieldset className="grid gap-3 sm:grid-cols-2 disabled:opacity-60" disabled={!enabled}>
             <Field topic="threshold" label="Minimum similarity" name="threshold" type="number" step="any" min={0.8} max={1} defaultValue={team.cache_threshold} required />
             <Field topic="ttl" label="Lifetime in seconds" name="ttl" type="number" min={1} max={604800} defaultValue={team.cache_ttl_seconds} required />
           </fieldset>
-          <p className="hint">Single questions without tools, private data or a temperature above 0 can reuse an answer. Saving policies invalidates this team’s previous cache.</p>
+          <p className="hint">When two customers ask the same thing in different words, the second gets the saved answer. It is faster and avoids paying twice. Questions with personal data are never saved. Saving this form clears the team’s old answers.</p>
         </div>
       </div>
       <ErrorText>{error}</ErrorText>

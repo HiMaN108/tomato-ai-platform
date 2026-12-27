@@ -1,12 +1,17 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { GUIDE_COOKIE } from "@/lib/guide-cookie";
+import type { GuideTopic } from "@/lib/guides";
 import type { User } from "@/lib/types";
 import { Nav } from "./nav";
+import { PageGuide } from "./page-guide";
 import { SignOut } from "./sign-out";
 
-export function Shell({ user, title, children, teamId, subtitle }: {
-  user: User; title: string; children: ReactNode; teamId?: string; subtitle?: string;
+export async function Shell({ user, title, children, teamId, subtitle, guide }: {
+  user: User; title: string; children: ReactNode; teamId?: string; subtitle?: string; guide?: GuideTopic;
 }) {
+  const guideOpen = (await cookies()).get(GUIDE_COOKIE)?.value !== "hidden";
   const home = user.role === "admin" ? "/admin" : "/team";
   return (
     <>
@@ -31,6 +36,7 @@ export function Shell({ user, title, children, teamId, subtitle }: {
           {subtitle && <p className="mb-1 text-sm font-medium text-muted">{subtitle}</p>}
           <h1 className="text-[1.7rem] leading-tight font-semibold tracking-tight">{title}</h1>
         </div>
+        {guide && <PageGuide key={guide} topic={guide} startOpen={guideOpen} />}
         {children}
       </main>
     </>

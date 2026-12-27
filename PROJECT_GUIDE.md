@@ -50,11 +50,11 @@ Sign in as `support@tomato.test`.
 | # | Do this | Expected result | OK? |
 |---|---|---|---|
 | 1 | Before signing in, try a wrong password | An error, and no access | ☐ |
-| 2 | **Playground** → **Question** → **Send request** | An answer, with provider, model, tokens, time and cost | ☐ |
-| 3 | **Paraphrase** → **Send request** | Cache shows `hit`, and it takes less time | ☐ |
-| 4 | **Redaction** → **Send request** | The phone number and email appear as labels, such as `[PHONE_1]` | ☐ |
+| 2 | **Playground** → **Ask a question** → **Send request** | An answer, with provider, model, tokens, time and cost | ☐ |
+| 3 | **Ask it another way** → **Send request** | Cache shows `hit`, and it takes less time | ☐ |
+| 4 | **Hide personal data** → **Send request** | The phone number and email appear as labels, such as `[PHONE_1]` | ☐ |
 | 5 | Type a new question, set **Simulate a provider failure** to `groq`, send | A Gemini model answers, and Fallback shows `Yes` | ☐ |
-| 6 | **View request trace** | The failed attempt and the one that worked | ☐ |
+| 6 | Read **What happened to your message**, then **View request trace** | Each step in plain words, then the failed attempt and the one that worked | ☐ |
 | 7 | **Refund agent** → Masala dosa → **Check eligibility** | Not eligible: the 24-hour refund window has closed | ☐ |
 | 8 | Choose an order that qualifies → tick **Approve** → **Run and record refund** | A receipt. Each order can be refunded only once | ☐ |
 | 9 | **Prompts** → choose `ticket-intent` | Versions v1 and v2 | ☐ |

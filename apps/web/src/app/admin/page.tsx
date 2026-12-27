@@ -21,7 +21,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const teams = allTeams.filter((team) => showTests || !team.is_test);
   const testCount = allTeams.filter((team) => team.is_test).length;
   return (
-    <Shell user={user} title="Platform overview">
+    <Shell user={user} title="Platform overview" guide="admin">
       <AutoRefresh seconds={10} />
       <Providers providers={providers} />
       <section className="card overflow-x-auto">

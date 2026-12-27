@@ -10,10 +10,11 @@ import { Evaluations } from "@/components/workspace/evaluations";
 import { ComparisonReport } from "@/components/workspace/report";
 import { RefundAgent } from "@/components/workspace/refunds";
 import { findData, getUser } from "@/lib/server-api";
+import type { GuideTopic } from "@/lib/guides";
 import type { ApiKey, Team } from "@/lib/types";
 import type { ExperimentReport, Dataset, Models, Order, Prompt, Report, Run } from "@/lib/workspace";
 
-const sections: Record<string, string> = {
+const sections: Partial<Record<GuideTopic, string>> = {
   settings: "Team settings", playground: "Playground", prompts: "Prompt registry",
   evaluations: "Evaluations", refunds: "Refund agent",
 };
@@ -66,5 +67,5 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
     );
   }
 
-  return <Shell user={user} teamId={team.id} title={sections[section]} subtitle={team.name}>{content}</Shell>;
+  return <Shell user={user} teamId={team.id} title={sections[section as GuideTopic]!} guide={section as GuideTopic} subtitle={team.name}>{content}</Shell>;
 }

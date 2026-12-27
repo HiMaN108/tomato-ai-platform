@@ -41,7 +41,7 @@ export function Evaluations({ base, prompts, datasets, runs, models, initial, se
       <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
         <form method="post" className="card space-y-4" onSubmit={start}>
           <h2 className="section-title"><FlaskConical size={18} />New comparison</h2>
-          <p className="hint">Compare two versions on two models. Every example runs four times through the gateway with caching and fallback disabled.</p>
+          <p className="hint">Like giving two students the same exam. Two prompt versions answer the same questions on two AI models, so every question is asked four times. Saved answers and fallback are off, to keep it fair.</p>
           {!prompt ? <Link className="link" href={`${base}/prompts`}>Create a prompt to get started →</Link> : (
             <>
               <label className="label block">Prompt
@@ -87,7 +87,7 @@ export function Evaluations({ base, prompts, datasets, runs, models, initial, se
         }} /> : (
           <section className="card space-y-4">
             <h2 className="section-title"><Database size={18} />Datasets</h2>
-            <p className="hint">Save examples with expected answers, then reuse them for fair comparisons. Scoring ignores case and extra whitespace.</p>
+            <p className="hint">A dataset is the exam paper: questions with their right answers. Capital letters and extra spaces do not affect the score.</p>
             {datasets.length > 0 && <ul className="max-h-60 divide-y divide-line overflow-auto">
               {datasets.map((d) => <li key={d.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                 <button aria-pressed={d.id === datasetId} className="link break-all text-left aria-pressed:font-semibold" type="button" onClick={() => setDatasetId(d.id)}>{d.name}</button>

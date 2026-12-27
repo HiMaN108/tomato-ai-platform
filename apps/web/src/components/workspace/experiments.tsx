@@ -10,6 +10,7 @@ import { send } from "@/lib/client-api";
 import { count, dateTime, duration, spent } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 import type { ExperimentReport, Models, Workspace } from "@/lib/workspace";
+import { TrafficPicture } from "./traffic-picture";
 
 const modeName = { shadow: "Shadow traffic", split: "A/B routing" };
 
@@ -17,8 +18,11 @@ export function Experiments({ base, activity, models, reports, simulated }: Work
   const router = useRouter();
   const { busy, error, run } = useAction();
   const [split, setSplit] = useState(false);
+  const [picked, setPicked] = useState("");
+  const [percent, setPercent] = useState("10");
   const active = reports.find((r) => !r.ended_at);
   const candidates = models.models.filter((model) => model !== models.primary);
+  const share = Math.min(split ? 99 : 100, Math.max(1, Math.round(Number(percent)) || 1));
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -38,7 +42,7 @@ export function Experiments({ base, activity, models, reports, simulated }: Work
         <h2 className="section-title"><GitCompareArrows size={19} />Traffic experiments</h2>
         {reports.length > 0 && <button type="button" className="btn-quiet" onClick={() => router.refresh()}><RefreshCw size={15} />Refresh report</button>}
       </div>
-      <p className="hint">Sample single-turn Auto requests from the API and Playground. Streaming, tools, structured output, simulated failures and detected personal data are excluded. The current primary is {models.primary}.</p>
+      <p className="hint">Test a new model on a small share of real questions before you switch to it. This team uses {models.primary} now. Only simple questions sent with Auto take part. Questions with personal data never do.</p>
       {active ? (
         <>
           <AutoRefresh seconds={10} />
@@ -64,16 +68,17 @@ export function Experiments({ base, activity, models, reports, simulated }: Work
               </select>
             </label>
             <label className="label">Candidate model
-              <select className="input" name="candidate" aria-label="Candidate model" required>
+              <select className="input" name="candidate" aria-label="Candidate model" value={picked || candidates[0]} onChange={(e) => setPicked(e.target.value)} required>
                 {candidates.map((model) => <option key={model}>{model}</option>)}
               </select>
             </label>
-            <Field label="Traffic (%)" name="percent" type="number" min={1} max={split ? 99 : 100} required defaultValue={10} />
+            <Field label="Traffic (%)" name="percent" type="number" min={1} max={split ? 99 : 100} required value={percent} onChange={(e) => setPercent(e.target.value)} />
             <Field label="Duration (hours)" name="hours" type="number" min={1} max={24} required defaultValue={1} />
           </div>
-          <p className="aside">{split
-            ? "The candidate answers a random share of requests. Both groups bypass cache and keep normal fallback. Customers can see the candidate’s answers."
-            : "The customer sees the primary answer. After a successful uncached response, the candidate can run in the background. Each sampled request may incur a second charge."}</p>
+          <TrafficPicture split={split} percent={share} primary={models.primary} candidate={picked || candidates[0]} />
+          <p className="hint">{split
+            ? "Some customers get the new model’s answers, so choose this only when you already trust it. Saved answers are switched off for both groups, to keep the test fair."
+            : "The safest way to test. The new model works in the background, so each copied question can be charged twice."}</p>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label className="label flex items-center gap-2"><input type="checkbox" name="charges" required />{simulated ? "Use the local provider simulators for this test." : "I approve provider charges within this team’s limits."}</label>
             <button className="btn" disabled={busy}>Start experiment</button>

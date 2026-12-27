@@ -73,11 +73,13 @@ function Editor({ base, prompt, saved }: { base: string; prompt?: Prompt; saved:
         <Field label="Prompt name" maxLength={64} value={name} readOnly={!!prompt} onChange={(e) => setName(e.target.value)} required placeholder="ticket-intent" />
         <label className="label block">System instructions
           <textarea aria-label="System instructions" className="input" value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={4000} rows={4} placeholder={example.instructions} />
+          <span className="hint mt-1.5 block font-normal">Rules the AI must always follow, like a job description.</span>
         </label>
         <label className="label block">User template
           <textarea aria-label="User template" className="input font-mono" value={template} onChange={(e) => setTemplate(e.target.value)} maxLength={8000} required rows={5} placeholder="Classify this ticket: {{ticket}}" />
+          <span className="hint mt-1.5 block font-normal">The message your app sends. <code>{"{{ticket}}"}</code> is a blank that your app fills in each time, such as with a customer’s complaint.</span>
         </label>
-        <p className="hint">Write variables like <code>{"{{ticket}}"}</code>. Keep customer details out of saved templates. Each save creates an immutable version.</p>
+        <p className="hint">Do not put customer details here. A saved version never changes, so you can always go back to it.</p>
         <ErrorText>{error}</ErrorText>
         <button className="btn" disabled={busy || (newest?.instructions === instructions && newest?.template === template)}>
           {busy ? "Saving…" : `Save v${(newest?.version ?? 0) + 1}`}
@@ -104,7 +106,7 @@ function Editor({ base, prompt, saved }: { base: string; prompt?: Prompt; saved:
               <button className="btn-quiet" onClick={() => { setTemplate(version.template); setInstructions(version.instructions); }}>Copy into draft</button>
             </div>
             <ErrorText>{promote.error}</ErrorText>
-            <p className="hint">Promotion updates the live version immediately. Promote an older version here to roll back.</p>
+            <p className="hint">Live means your apps are using it now. Promoting a version makes it live straight away. To undo, promote the older one.</p>
             <div className="flex flex-wrap gap-5">
               <Link className="link" href={`${base}/playground?prompt=${prompt.id}`}>Try in playground →</Link>
               {prompt.versions.length > 1 && <Link className="link" href={`${base}/evaluations?prompt=${prompt.id}`}>Compare versions →</Link>}

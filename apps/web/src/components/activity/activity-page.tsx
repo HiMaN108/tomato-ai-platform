@@ -32,6 +32,21 @@ function Choices({ name, options, filters, home }: { name: keyof Filters; option
   );
 }
 
+const requests = (n: number) => `${count(n)} ${n === 1 ? "request" : "requests"}`;
+
+function summarize(totals: Activity["totals"], range: string): string {
+  const { answered, failed, fallbacks, limited } = totals;
+  if (totals.requests === 0) return `${range}: nobody has used the AI yet.`;
+  const other = totals.requests - answered - failed - limited;
+  return [
+    `${range}: ${requests(totals.requests)}, and ${count(answered)} got an answer.`,
+    failed ? `${requests(failed)} failed.` : "None failed.",
+    fallbacks > 0 && `${count(fallbacks)} ${fallbacks === 1 ? "was" : "were"} rescued by a second AI after the first one failed.`,
+    limited > 0 && `${count(limited)} went over a limit.`,
+    other > 0 && `${count(other)} ${other === 1 ? "was" : "were"} blocked or cancelled.`,
+  ].filter(Boolean).join(" ");
+}
+
 /** The same page for admins (every team) and members (their own team). The backend decides what each may see. */
 export async function ActivityPage({ role, searchParams }: { role: "admin" | "member"; searchParams: Promise<Params> }) {
   const user = await requireRole(role);
@@ -63,12 +78,13 @@ export async function ActivityPage({ role, searchParams }: { role: "admin" | "me
   ];
 
   return (
-    <Shell user={user} title="Activity">
+    <Shell user={user} title="Activity" guide="activity">
       <AutoRefresh seconds={5} />
       <div className="flex flex-wrap items-center gap-3">
         <Choices name="range" options={ranges} filters={filters} home={home} />
         {isAdmin && <Choices name="tests" options={{ hide: "Real teams", show: "With test teams" }} filters={filters} home={home} />}
       </div>
+      <p className="text-lg">{summarize(totals, ranges[filters.range as keyof typeof ranges])}</p>
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-3">
         {tiles.map(({ label, value, note, topic }) => (
           <div key={label} className="card">

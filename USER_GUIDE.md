@@ -44,8 +44,11 @@ For each request, the gateway:
 | [Evaluations](#evaluations) | Both* | Test which prompt version and model works better |
 | [Refund agent](#refund-agent) | Both* | A sample AI app that handles refund requests |
 | [Settings](#settings-admin) | Admin* | A team's blocked topics, cache, keys and experiments |
+| **Guide** | Both | How the platform works, steps for common jobs, and what the words mean |
 
 \* An admin sees these after choosing **Manage** next to a team.
+
+Every page starts with an animated guide to its steps. **Play again** repeats it, and **Hide steps** hides it on every page until you choose **How it works**.
 
 ## Overview (admin)
 
@@ -87,11 +90,12 @@ For each request, the gateway:
 |---|---|
 | **Model or routing policy** | `Auto` uses the team's setting. You can also pick a policy or an exact model |
 | **Input** | Write a message, or use a saved prompt |
-| **Question / Paraphrase** | Examples. Send them in this order to see the cache work |
-| **Redaction** | An example that shows personal data being hidden |
+| **Ask a question / Ask it another way** | Examples. Send them in this order to see the cache work |
+| **Hide personal data** | An example that shows personal data being hidden |
 | **Simulate a provider failure** | Pretends a provider is down, to show the switch to another |
 | **Allow cached answers** | Turn it off to force a new answer |
-| **View request trace** | Shows what happened to the request |
+| **What happened to your message** | Follows your message through each check, and shows where it stopped if it was refused |
+| **View request trace** | Shows the full record of the request |
 
 ## Prompts
 
@@ -127,7 +131,7 @@ For each request, the gateway:
 | Option | What it does |
 |---|---|
 | **Blocked topics** | Subjects the AI must refuse, such as gambling |
-| **Semantic cache** | Turns answer reuse on or off |
+| **Reuse saved answers (semantic cache)** | Turns answer reuse on or off |
 | **Minimum similarity** | How close two questions must be. Higher is stricter |
 | **Lifetime in seconds** | How long an answer can be reused |
 | **API keys** | Creates or revokes the team's keys |

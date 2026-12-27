@@ -33,6 +33,15 @@ const results: Record<string, string> = {
   chaos: "Failed on purpose, for a test",
 };
 
+/** The request's story in one sentence, for people who do not read the details. */
+function story(trace: Trace): string | null {
+  if (trace.outcome !== "ok") return null;
+  if (trace.cache_hit) return `A saved answer to a similar question was reused in ${duration(trace.latency_ms)}.`;
+  return trace.fallback
+    ? `The first AI could not answer, so ${trace.model} took over. The caller got an answer in ${duration(trace.latency_ms)}.`
+    : `${trace.model} answered in ${duration(trace.latency_ms)}.`;
+}
+
 export async function TracePage({ role, params }: { role: "admin" | "member"; params: Promise<{ id: string }> }) {
   const user = await requireRole(role);
   const home = role === "admin" ? "/admin" : "/team";
@@ -67,7 +76,7 @@ export async function TracePage({ role, params }: { role: "admin" | "member"; pa
     ["HTTP status", trace.status],
   ];
   return (
-    <Shell user={user} title="Request" teamId={trace.team_id}>
+    <Shell user={user} title="Request" guide="trace" teamId={trace.team_id}>
       <Link href={`${home}/activity`} className="mb-4 inline-block text-sm text-brand underline">← All activity</Link>
       <section className="card">
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -75,6 +84,7 @@ export async function TracePage({ role, params }: { role: "admin" | "member"; pa
           <span className="text-sm text-muted">{dateTime(trace.created_at)}</span>
           <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm"><code className="min-w-0 break-all">{trace.request_id}</code><CopyButton text={trace.request_id} label="Copy ID" className="btn-quiet" /></span>
         </div>
+        {story(trace) && <p className="mb-5 text-lg">{story(trace)}</p>}
         {trace.error_code && <p className="mb-4 rounded-md bg-page p-3 text-sm">{errors[trace.error_code] ?? "The request was refused."} <code className="text-muted">{trace.error_code}</code></p>}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
           {facts.map(([label, value]) => (
@@ -98,7 +108,7 @@ export async function TracePage({ role, params }: { role: "admin" | "member"; pa
                 </div>
                 <div aria-hidden className="mt-1.5 h-2 rounded bg-page">
                   <div
-                    className={`h-full origin-left rounded ${ok ? "bg-green-600" : "bg-brand"}`}
+                    className={`bar-grows h-full rounded ${ok ? "bg-green-600" : "bg-brand"}`}
                     style={{ marginLeft: `${Math.min(99, (attempt.start_ms / total) * 100)}%`, width: `max(3px, ${Math.min(100, (ms / total) * 100)}%)`, maxWidth: `${100 - Math.min(99, (attempt.start_ms / total) * 100)}%` }}
                   />
                 </div>

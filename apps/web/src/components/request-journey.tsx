@@ -7,8 +7,8 @@ const SAFE = "My number is [PHONE_1]. My order came cold, I want a refund.";
 // Set built to true only when the step works in the gateway.
 const steps = [
   { name: "Key", shows: RAW, what: "The gateway checks which team is calling.", why: "Unknown callers are turned away before they cost anything.", built: true },
-  { name: "Limits", shows: RAW, what: "It checks the team's request limit and budget.", why: "No team can cause a surprise bill.", built: true },
   { name: "Privacy", shows: SAFE, what: "The phone number is replaced with a placeholder.", why: "The AI sees a placeholder and request traces omit the message.", built: true },
+  { name: "Limits", shows: SAFE, what: "It checks the team's request limit and budget.", why: "No team can cause a surprise bill.", built: true },
   { name: "Routing", shows: SAFE, what: "It picks the cheapest, fastest or best AI. If one is down, it tries the next.", why: "One company's outage no longer stops customer support.", built: true },
   { name: "Trace", shows: "Sorry your order came cold! I’ll check whether the order qualifies for a refund.", what: "The answer goes back, and its cost and time are recorded.", why: "Every rupee and every delay can be traced.", built: true },
 ];

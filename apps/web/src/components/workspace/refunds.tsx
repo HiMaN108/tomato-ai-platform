@@ -9,6 +9,9 @@ import { inr, spent } from "@/lib/format";
 import type { Order, Resolution, Workspace } from "@/lib/workspace";
 import { useAction } from "@/lib/use-action";
 
+/** The agent's tools, in plain words. */
+const toolNames: Record<string, string> = { get_order: "Looked up the order", issue_refund: "Recorded the refund" };
+
 export function RefundAgent({ base, activity, orders }: Workspace & { orders: Order[] }) {
   const router = useRouter();
   const [id, setId] = useState(orders[0]?.order_id);
@@ -31,7 +34,7 @@ export function RefundAgent({ base, activity, orders }: Workspace & { orders: Or
 
   return (
     <>
-      <p className="hint">These are sample orders. The agent can record one mock refund per order for this team, within 24 hours of delivery. No money moves. Model calls count toward your budget.</p>
+      <p className="hint">These are sample orders, and each can be refunded once. No money moves, but each AI step counts toward your budget.</p>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <form className="card space-y-5" method="post" onSubmit={submit}>
           <fieldset className="space-y-2" disabled={busy}>
@@ -75,12 +78,12 @@ export function RefundAgent({ base, activity, orders }: Workspace & { orders: Or
               </div>
               <ErrorText>{result.error ?? null}</ErrorText>
               {result.reply && <div><h3 className="label">Suggested reply</h3><p className="hint mt-2 whitespace-pre-wrap">{result.reply}</p></div>}
-              <h3 className="label border-t border-line pt-4">Gateway calls</h3>
+              <h3 className="label border-t border-line pt-4">What the AI did, step by step</h3>
               <ol className="space-y-4">
                 {result.steps.map((step, i) => (
                   <li key={step.request_id} className="text-sm">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="font-medium">{i + 1}. {step.tool ? <code>{step.tool}</code> : "Response"}</span>
+                      <span className="font-medium">{i + 1}. {step.tool ? <>{toolNames[step.tool] ?? "Used a tool"} <code className="text-xs font-normal text-muted">{step.tool}</code></> : "Wrote the reply"}</span>
                       <Link className="link" href={`${activity}/${step.request_id}`}>Trace {i + 1} ↗</Link>
                     </div>
                     <p className="mt-1 text-muted">{step.detail}</p>
@@ -89,7 +92,7 @@ export function RefundAgent({ base, activity, orders }: Workspace & { orders: Or
                 ))}
               </ol>
             </>
-          ) : <p className="aside text-muted">{busy ? "Looking up the order through the gateway…" : "Check eligibility first, or select approval to let the agent issue a qualifying refund. Each model call will have its own trace."}</p>}
+          ) : <p className="aside text-muted">{busy ? "Looking up the order through the gateway…" : "Choose an order, then check whether it qualifies. The AI’s decision, and every step it took, appear here."}</p>}
         </section>
       </div>
     </>

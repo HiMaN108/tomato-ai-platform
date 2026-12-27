@@ -19,7 +19,7 @@ export default async function TeamPage() {
     { label: "Token budget this month", value: <Meter used={team.spent_tokens} limit={team.budget_tokens} usedText={count(team.spent_tokens)} limitText={count(team.budget_tokens)} />, topic: "budgetTokens" },
   ];
   return (
-    <Shell user={user} title={team.name}>
+    <Shell user={user} title={team.name} guide="team">
       <AutoRefresh seconds={10} />
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {settings.map(({ label, value, topic }) => (
@@ -30,8 +30,8 @@ export default async function TeamPage() {
         ))}
       </dl>
       <section className="card grid gap-5 text-sm sm:grid-cols-2">
-        <div><h2 className="font-medium">Semantic cache</h2><p className="hint mt-1">{team.cache_enabled ? `Minimum similarity ${team.cache_threshold} · Lifetime ${count(team.cache_ttl_seconds)} seconds` : "Disabled"}</p></div>
-        <div><h2 className="font-medium">Blocked topics</h2><p className="hint mt-1">{team.blocked_topics.join(", ") || "None"}</p></div>
+        <div><h2 className="font-medium">Saved answers (semantic cache)</h2><p className="hint mt-1">{team.cache_enabled ? `On. When a question is similar enough (${team.cache_threshold} out of 1), a saved answer is reused. Answers are kept for ${count(team.cache_ttl_seconds)} seconds.` : "Off. Every question gets a new answer."}</p></div>
+        <div><h2 className="font-medium">Blocked topics</h2><p className="hint mt-1">{team.blocked_topics.length ? `The AI refuses to discuss: ${team.blocked_topics.join(", ")}.` : "None. Your admin can block topics for your team."}</p></div>
       </section>
       <ApiKeys keys={keys} />
     </Shell>

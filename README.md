@@ -94,6 +94,7 @@ The Playground page does the first four without code.
 
 | Date | AI was used for | How it was checked |
 |---|---|---|
+| 27 Dec | Animated page guides, the Guide page and plain-language help (Claude Code) | Screens checked by eye on desktop, on a phone width and with reduced motion. The first look showed the new styles were not loading, which the type check and lint had missed |
 | 27 Dec | Deployment to Railway (Claude Code) | All 58 black-box tests against the live link. A new check showed that streams were compressed and arrived all at once; fixed. A refund reply said a pending refund was refused; fixed and checked in the browser |
 | 27 Dec | Full black-box run on real models (Claude Code) | Two cache tests failed that passed on simulators: fallback answers and answers cut at `max_tokens` were never cached. Fixed, with four new tests, then passed on real models |
 | 27 Dec | Dated model prices (Claude Code) | A test at the second the price changes. Google's pricing page confirmed that Gemini 3.6 Flash doubles on 1 Jan |
