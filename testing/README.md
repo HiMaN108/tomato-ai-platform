@@ -38,7 +38,7 @@ The main features were also tried by hand on real Groq and Gemini models: cache,
 
 ## Run everything without provider cost
 
-Only the providers are simulated. The database, Redis, gateway and dashboards are real. Create the database once with `createdb tomato_ai_qa`, then use one terminal for each server:
+Only the providers are simulated. The database, Redis, gateway and dashboards are real. Create the database once with `createdb tomato_ai_qa_1226`, then use one terminal for each server:
 
 ```bash
 npm run qa:setup                         # tables and demo logins
