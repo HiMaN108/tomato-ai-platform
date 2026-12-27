@@ -47,7 +47,12 @@ Open http://localhost:3000. The API runs on port 8080. More help is in [RUN_PROJ
 | Team: Customer Support | `support@tomato.test` | `Team@12345` |
 | Team: Restaurant Partners | `partners@tomato.test` | `Team@12345` |
 
-The live link uses different passwords, which are not in this repository.
+To review the [live site](https://tomato-ai-platform.up.railway.app), sign in as Customer Support:
+
+- Email: `support@tomato.test`
+- Password: `982ca64f0079568b4d547c0e75f3510284fdb59e594f7f8c`
+
+This demo team has a small budget and sample data only. Start with **Guide** in the menu. The live admin password is not published. To see the admin pages, run the project locally.
 
 ## Call the gateway
 

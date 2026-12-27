@@ -39,7 +39,7 @@ The platform is one gateway between the teams and the AI companies. Teams call i
 
 ## Before you test
 
-- You need the admin and Customer Support passwords. They are not in this repository.
+- The live Customer Support password is in the [README](README.md#test-logins). The live admin password is not published.
 - Use a private browser window.
 - The full test makes about 20 real AI requests. On free plans some can hit a provider limit. Another model then answers, and Fallback shows `Yes`.
 
