@@ -201,13 +201,4 @@ One attempt, after submission, with camera and mic on. Be ready to explain:
 - Ranks 4-10: INR 1,000 voucher. Ranks 11-25: INR 500 voucher. Ranks 26-50: 6-month Job Prep Pass.
 - Vouchers for 10 / 30 / 60 referrals: INR 100 / 350 / 750.
 
-## 13. Suggested build order (our plan, not from the site)
 
-| Day | Focus |
-|---|---|
-| 22 Dec | Repo, schema, M1 with 2 providers, test hooks, first deployment |
-| 23 Dec | M2 routing and chaos, M3 budgets and limits, trace queue |
-| 24 Dec | M4 cache, M5 guardrails, M7 dashboard |
-| 25 Dec | M6 registry and evals, M8 refund agent, G1 admin UI |
-| 26 Dec | Load test, docs, one bonus feature, incognito check, submit |
-| 27 Dec | Buffer, only if support confirms this deadline |
