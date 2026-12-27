@@ -4,7 +4,7 @@ One internal, OpenAI-compatible LLM gateway for Tomato's product teams: it contr
 
 **Live:** https://tomato-ai-platform.up.railway.app
 
-[Guide and manual test](PROJECT_GUIDE.md) · [Architecture](ARCHITECTURE.md) · [Deploy](deploy/README.md) · [Run locally](RUN_PROJECT.md) · [Testing](testing/README.md)
+[User guide](USER_GUIDE.md) · [Manual test](PROJECT_GUIDE.md) · [Architecture](ARCHITECTURE.md) · [Deploy](deploy/README.md) · [Run locally](RUN_PROJECT.md) · [Testing](testing/README.md)
 
 ## Feature status
 
