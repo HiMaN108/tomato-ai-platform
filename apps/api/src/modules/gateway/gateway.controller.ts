@@ -50,7 +50,7 @@ export class GatewayController {
       const includeUsage = request.stream_options?.include_usage === true;
       return reply
         .headers(headers(outcome))
-        .headers({ 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' })
+        .headers({ 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' })
         .send(Readable.from(toSse(outcome.value, { id, model: outcome.target.model, includeUsage })));
     }
 

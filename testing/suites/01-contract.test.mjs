@@ -62,6 +62,7 @@ test('streaming sends SSE chunks, usage and [DONE]', async () => {
   });
   assert.equal(r.status, 200, r.text);
   assert.match(r.headers.get('content-type'), /text\/event-stream/);
+  assert.equal(r.headers.get('content-encoding'), null, 'a compressed stream arrives all at once');
   const { done, chunks } = parseSSE(r.text);
   assert.ok(done, 'missing [DONE]');
   assert.ok(chunks.every((c) => c.object === 'chat.completion.chunk'));
