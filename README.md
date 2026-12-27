@@ -75,9 +75,9 @@ The Playground page does the first four without code.
 
 | Run | p50 | p95 | Failed |
 |---|---|---|---|
-| Right after a restart | 5.5 ms | 12.3 ms | 0 |
-| Right after another restart | 8.8 ms | 18.0 ms | 0 |
-| Warm | 6.5 ms | 19.9 ms | 0 |
+| Right after a restart | 5.9 ms | 15.0 ms | 0 |
+| Right after another restart | 5.6 ms | 11.9 ms | 0 |
+| Warm | 7.7 ms | 13.8 ms | 0 |
 
 **Providers were simulated**, because free plans allow 10 requests a minute. Everything else was real. Repeat it on any deployment, using real provider credit, with `BASE_URL=https://<address> npm --prefix testing run load`.
 
