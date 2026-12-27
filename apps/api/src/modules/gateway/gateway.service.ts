@@ -57,8 +57,8 @@ interface Run {
   providerMs: number;
   fallback: boolean;
   cache: Answer<unknown>['cache'];
-  /** Set after a miss. Stores the answer for the next similar question. */
-  remember?: (content: string) => void;
+  /** Set after a miss. Stores the answer for the next similar question, unless it should not be reused. */
+  remember?: (content: string, finish: string | null, outcome: Pick<Outcome<unknown>, 'target' | 'fallback'>) => void;
 }
 
 const blocked = () => new GatewayError(400, 'content_policy_violation', 'This request concerns a topic blocked by your team.');
@@ -168,15 +168,21 @@ export class GatewayService {
     if (!lookup) return;
     if ('save' in lookup) {
       run.cache = 'miss';
-      run.remember = lookup.save;
+      run.remember = (answer, finish_reason, { target: { model }, fallback }) => {
+        // A caller who named a model, or wants the best, must not keep getting a substitute's answer.
+        if (fallback && !['cheapest', 'fastest'].includes(run.route.name)) return;
+        // The limit that cut an answer is part of the key, so the same request would be cut again.
+        if (finish_reason === 'stop' || finish_reason === 'length') lookup.save({ answer, model, finish_reason });
+      };
       return;
     }
     run.cache = 'hit';
     const value: Completion = {
-      choices: [{ index: 0, message: { role: 'assistant', content: lookup.hit }, finish_reason: 'stop' }],
+      choices: [{ index: 0, message: { role: 'assistant', content: lookup.hit.answer }, finish_reason: lookup.hit.finish_reason }],
       usage: run.charge.usage,
     };
-    const answer = this.answer(run, { target, value, providerMs: 0, fallback: false });
+    const author = run.route.candidates.find(({ model }) => model === lookup.hit.model) ?? target;
+    const answer = this.answer(run, { target: author, value, providerMs: 0, fallback: false });
     this.finish(run, 'ok');
     return answer;
   }
@@ -210,9 +216,9 @@ export class GatewayService {
       }
     }
     this.finish(run, 'ok');
-    // A fallback model may be weaker than the one this team chose, so its answer is not reused.
-    if (!answer.fallback && choice.finish_reason === 'stop' && !choice.message.tool_calls &&
-        !choice.message.refusal && typeof content === 'string') run.remember?.(content);
+    if (typeof content === 'string' && !choice.message.tool_calls && !choice.message.refusal) {
+      run.remember?.(content, choice.finish_reason, answer);
+    }
     return answer;
   }
 
@@ -228,11 +234,11 @@ export class GatewayService {
   }
 
   /** Charge even when a stream broke or the client hung up. */
-  private async *watch(chunks: AsyncGenerator<Chunk>, run: Run, { target, fallback }: Answer<unknown>): AsyncGenerator<Chunk> {
+  private async *watch(chunks: AsyncGenerator<Chunk>, run: Run, answer: Answer<unknown>): AsyncGenerator<Chunk> {
     let usage: Usage | undefined;
     let text = '';
     let tools = '';
-    let complete = false;
+    let finish: string | null = null;
     let outcome: 'ok' | 'failed' | 'client_left' = 'client_left';
     try {
       for await (const chunk of chunks) {
@@ -241,7 +247,7 @@ export class GatewayService {
           if (typeof delta.content === 'string') text += delta.content;
           // A refusal or a tool call is not an answer that another question can reuse.
           if (delta.tool_calls || delta.refusal) tools += JSON.stringify(delta.tool_calls ?? delta.refusal);
-          if (finish_reason) complete = finish_reason === 'stop';
+          finish = finish_reason ?? finish;
         }
         if (chunk.choices.length > 0) yield { choices: chunk.choices };
       }
@@ -249,14 +255,14 @@ export class GatewayService {
     } catch (error) {
       if (!(error instanceof ProviderError && error.reason === 'client_left')) {
         outcome = 'failed';
-        this.router.streamBroke(target);
+        this.router.streamBroke(answer.target);
       }
       throw error;
     } finally {
-      run.charge.add(target, run.request, usage, text + tools, outcome !== 'ok');
+      run.charge.add(answer.target, run.request, usage, text + tools, outcome !== 'ok');
       this.finish(run, outcome);
     }
-    if (complete && !tools && !fallback) run.remember?.(text);
+    if (!tools) run.remember?.(text, finish, answer);
     yield { choices: [], usage: { ...usage, ...run.charge.usage } };
   }
 

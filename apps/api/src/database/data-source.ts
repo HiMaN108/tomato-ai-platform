@@ -18,6 +18,7 @@ import { Refunds1766502000000 } from './migrations/1766502000000-refunds.js';
 import { EvalCooldown1766503000000 } from './migrations/1766503000000-eval-cooldown.js';
 import { TrafficExperiments1766504000000 } from './migrations/1766504000000-traffic-experiments.js';
 import { CacheThreshold1766505000000 } from './migrations/1766505000000-cache-threshold.js';
+import { CacheSources1766506000000 } from './migrations/1766506000000-cache-sources.js';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
@@ -40,6 +41,7 @@ export const dataSourceOptions: DataSourceOptions = {
     EvalCooldown1766503000000,
     TrafficExperiments1766504000000,
     CacheThreshold1766505000000,
+    CacheSources1766506000000,
   ],
   // The schema changes only through migrations.
   synchronize: false,

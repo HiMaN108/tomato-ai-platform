@@ -60,7 +60,7 @@ const server = createServer(async (req, res) => {
       return res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '2' }).end('{"error":{"message":"Slow down"}}');
     }
     const message = reply(request);
-    const finish_reason = message.tool_calls ? 'tool_calls' : 'stop';
+    const finish_reason = message.tool_calls ? 'tool_calls' : /cut short/.test(data) && request.max_tokens < 10 ? 'length' : 'stop';
     const prompt_tokens = Math.ceil(data.length / 4);
     const completion_tokens = Math.ceil(JSON.stringify(message).length / 4);
     const usage = { prompt_tokens, completion_tokens, total_tokens: prompt_tokens + completion_tokens };

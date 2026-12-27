@@ -130,7 +130,11 @@ Similar meaning is not the same as the same question: "laptop under 1000" and "l
 3. Similarity at or above the team's threshold, 0.85 by default, from a local MiniLM model
 4. One question, temperature 0 or unset, no tools, no JSON format, no personal data, and nothing that changes with time, such as "today"
 
-Rule 2 is an indexed lookup, so the embedding model runs only when a real candidate exists. On our 24 paraphrases and 26 trap pairs, this gives 20 hits and no wrong ones. A lookup slower than 40 ms counts as a miss. The cost of this design is missed savings: unusual rewording goes to a provider.
+Rule 2 is an indexed lookup, so the embedding model runs only when a real candidate exists. On our 24 paraphrases and 26 trap pairs, this gives 20 hits and no wrong ones. A lookup slower than 40 ms counts as a miss.
+
+Fallback answers are reused for `cheapest` and `fastest`, because the cache matters most while a provider is down. They are not reused when the caller named a model or wants the best one. An answer cut at `max_tokens` is reused only for the same limit, and still reports `length`. Each entry records which model wrote it.
+
+The cost of this design is missed savings: unusual rewording goes to a provider.
 
 ### Prompts and evaluations
 

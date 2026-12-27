@@ -92,6 +92,7 @@ The Playground page does the first four without code.
 
 | Date | AI was used for | How it was checked |
 |---|---|---|
+| 27 Dec | Full black-box run on real models (Claude Code) | Two cache tests failed that passed on simulators: fallback answers and answers cut at `max_tokens` were never cached. Fixed, with four new tests, then passed on real models |
 | 27 Dec | Dated model prices (Claude Code) | A test at the second the price changes. Google's pricing page confirmed that Gemini 3.6 Flash doubles on 1 Jan |
 | 27 Dec | Production install (Claude Code) | Ran the full stack in containers. The first install failed because a database script could not run, so the start-up job now creates the login itself. Then: all black-box tests, password rotation, a restored backup |
 | 27 Dec | Evaluations and refund agent on real models (Claude Code) | Real calls showed two faults the simulators hid: provider rate limits counted as wrong answers, and refund replies promised things we cannot do. Both fixed and repeated on real models |
