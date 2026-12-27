@@ -1,4 +1,7 @@
 # syntax=docker/dockerfile:1
+# Hosts that cannot choose a build target, such as Railway, set this to api or web.
+ARG APP=web
+
 FROM node:24-bookworm-slim AS manifests
 WORKDIR /srv/tomato
 ENV NEXT_TELEMETRY_DISABLED=1 ONNXRUNTIME_NODE_INSTALL=skip
@@ -11,12 +14,12 @@ COPY apps/api/scripts apps/api/scripts
 RUN node apps/api/scripts/download-model.mjs
 
 FROM manifests AS api-build
-RUN --mount=type=cache,target=/root/.npm npm ci --workspace api --no-audit --no-fund
+RUN npm ci --workspace api --no-audit --no-fund
 COPY apps/api apps/api
 RUN npm run build -w api
 
 FROM manifests AS api-deps
-RUN --mount=type=cache,target=/root/.npm npm ci --workspace api --omit=dev --no-audit --no-fund && mkdir -p apps/api/node_modules
+RUN npm ci --workspace api --omit=dev --no-audit --no-fund && mkdir -p apps/api/node_modules
 
 FROM node:24-bookworm-slim AS api
 WORKDIR /srv/tomato
@@ -31,16 +34,20 @@ EXPOSE 8080
 CMD ["node", "dist/main.js"]
 
 FROM manifests AS web-build
-RUN --mount=type=cache,target=/root/.npm npm ci --workspace web --no-audit --no-fund
+RUN npm ci --workspace web --no-audit --no-fund
 COPY apps/web apps/web
-ENV STANDALONE=true API_URL=http://api:8080
+ARG API_URL=http://api:8080
+ENV STANDALONE=true API_URL=$API_URL
 RUN npm run build -w web
 
 FROM node:24-bookworm-slim AS web
 WORKDIR /srv/tomato
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 API_URL=http://api:8080
+ARG API_URL=http://api:8080
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 API_URL=$API_URL
 COPY --from=web-build --chown=node:node /srv/tomato/apps/web/.next/standalone ./
 COPY --from=web-build --chown=node:node /srv/tomato/apps/web/.next/static ./apps/web/.next/static
 USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
+
+FROM ${APP}

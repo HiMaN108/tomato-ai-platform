@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   }),
   poweredByHeader: false,
   devIndicators: false,
+  // Without a proxy such as Caddy in front, model calls pass through the rewrites below. The default limit is 30 s.
+  experimental: { proxyTimeout: 120_000 },
   headers: async () => [{
     source: "/:path*",
     headers: [
