@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Target } from '../providers/catalogue.js';
+import { priceOf, type Target } from '../providers/catalogue.js';
 import { ProviderError } from '../providers/provider-client.js';
 import { CircuitBreaker } from './circuit-breaker.js';
 import { resolveRoute, type Policy, type Route } from './policy.js';
@@ -76,7 +76,7 @@ export class Router {
       model: target.model,
       state: this.breakerOf(target).state,
       first_token_ms: Math.round(this.latencyOf(target, 'stream')),
-      usd_per_million: target.usdPerMillion,
+      usd_per_million: priceOf(target),
     }));
   }
 

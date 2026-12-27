@@ -23,3 +23,14 @@ it('does not hold a huge budget because of a huge max_tokens', () => {
   expect(estimateUsage({ model: 'm', messages: [], max_tokens: 1e9 }).completion_tokens).toBe(500);
   expect(estimateUsage({ model: 'm', messages: [], max_tokens: 20 }).completion_tokens).toBe(20);
 });
+
+describe('a price change with a known date', () => {
+  const later = { from: '2027-01-01T00:00:00Z', usdPerMillion: { input: 0.34, output: 0.72 } };
+  const usage = { prompt_tokens: 1000, completion_tokens: 0, total_tokens: 1000 };
+  afterEach(() => vi.useRealTimers());
+
+  it.each([['2026-12-31T23:59:59Z', 17_000], ['2027-01-01T00:00:00Z', 34_000]])('charges the price of the day: %s', (now, cost) => {
+    vi.useFakeTimers({ now: new Date(now) });
+    expect(costMicroInr({ ...model, later }, usage, 100)).toBe(cost);
+  });
+});

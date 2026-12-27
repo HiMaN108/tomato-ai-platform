@@ -1,4 +1,4 @@
-import type { Target } from '../providers/catalogue.js';
+import { priceOf, type Target } from '../providers/catalogue.js';
 
 export const POLICIES = ['cheapest', 'fastest', 'best_quality'] as const;
 export type Policy = (typeof POLICIES)[number];
@@ -6,7 +6,10 @@ export type Policy = (typeof POLICIES)[number];
 const isPolicy = (name: string): name is Policy => (POLICIES as readonly string[]).includes(name);
 
 /** Typical chat traffic has about three input tokens for each output token. */
-const blendedPrice = ({ usdPerMillion: { input, output } }: Target) => (3 * input + output) / 4;
+const blendedPrice = (target: Target) => {
+  const { input, output } = priceOf(target);
+  return (3 * input + output) / 4;
+};
 
 export function rank(targets: Target[], policy: Policy, latencyMs: (target: Target) => number): Target[] {
   const score = {
