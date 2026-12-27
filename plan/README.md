@@ -39,6 +39,6 @@ Tests live in [`../testing`](../testing/README.md).
 
 Under 600 characters:
 
-> OpenAI-compatible LLM gateway for 40 product teams: routing, fallback and circuit breaking across Groq, Gemini and OpenAI, with per-team INR and token budgets.
-> It redacts personal data (English and Hindi), blocks topics, checks JSON output and caches by meaning with a guard against wrong matches.
-> Every request has a trace. Teams version, evaluate and promote prompts, and a refund agent runs through it all. NestJS, Next.js, Postgres, Redis.
+> One OpenAI-compatible gateway for Tomato's 40 teams: routing, automatic fallback, budgets, answer caching, personal-data redaction, tracing, prompt versions and evals, with a refund agent running on it.
+> Built with NestJS, Next.js, Postgres (pgvector) and Redis: a gateway, an admin and team UI, a Redis queue to the trace store, and a background eval runner. Live on Groq and Gemini, with fallback between them.
+> Next: load-test the live site on paid provider plans, add OpenAI there, run the worker as its own service, and add alerts for budgets and provider failures.
